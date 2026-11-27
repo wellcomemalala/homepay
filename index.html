@@ -1,0 +1,3931 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HomeLoan Pro — ระบบติดตามดอกเบี้ยรายวัน & วางแผนโปะบ้าน</title>
+
+  <!-- Optional Google Fonts (Fallback gracefully to system Thai fonts offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Firebase Compat SDK v10 (Classic Scripts - No ES Module / No CORS issue under file://) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & RESET (100% Embedded CSS - Works Offline & file://)
+       ========================================================================= */
+    :root {
+      --bg-page: #f4f7f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-muted: #f1f5f9;
+      --border-light: #e2e8f0;
+      --border-subtle: #eef2f6;
+      --text-main: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --teal-900: #134e4a;
+      --teal-800: #115e59;
+      --teal-700: #0f766e;
+      --teal-600: #0d9488;
+      --teal-500: #14b8a6;
+      --teal-50: #f0fdfa;
+      --teal-100: #ccfbf1;
+      --blue-700: #1d4ed8;
+      --blue-600: #2563eb;
+      --blue-50: #eff6ff;
+      --blue-100: #dbeafe;
+      --amber-700: #b45309;
+      --amber-600: #d97706;
+      --amber-50: #fffbeb;
+      --amber-200: #fde68a;
+      --rose-700: #be123c;
+      --rose-600: #e11d48;
+      --rose-50: #fff1f2;
+      --rose-200: #fecdd3;
+      --green-700: #047857;
+      --green-600: #059669;
+      --green-50: #ecfdf5;
+      --green-200: #a7f3d0;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --font-body: 'Sarabun', 'Prompt', 'Segoe UI', Tahoma, sans-serif;
+      --font-head: 'Prompt', 'Sarabun', 'Segoe UI', Tahoma, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    body {
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
+
+    @media (min-width: 768px) {
+      body { padding-bottom: 48px; }
+    }
+
+    h1, h2, h3, h4, .font-head {
+      font-family: var(--font-head);
+      margin: 0;
+    }
+
+    p { margin: 0; }
+
+    .num {
+      font-family: var(--font-head);
+      font-variant-numeric: tabular-nums;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    /* =========================================================================
+       LAYOUT & HEADER
+       ========================================================================= */
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    @media (min-width: 640px) {
+      .container { padding: 0 24px; }
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-light);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      height: 64px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--teal-700), var(--teal-500));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(15, 118, 110, 0.25);
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+
+    @media (min-width: 640px) {
+      .brand-title { font-size: 16.5px; }
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Desktop Nav */
+    .desktop-nav {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-muted);
+      padding: 4px;
+      border-radius: 12px;
+    }
+
+    @media (min-width: 860px) {
+      .desktop-nav { display: flex; }
+    }
+
+    .nav-btn-desktop {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-head);
+      font-size: 13.5px;
+      font-weight: 500;
+      padding: 8px 13px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .nav-btn-desktop:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    .nav-btn-desktop.active {
+      background: #ffffff;
+      color: var(--teal-700);
+      font-weight: 600;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Status Pill */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: var(--radius-full);
+      font-family: var(--font-head);
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--amber-200);
+      background: var(--amber-50);
+      color: var(--amber-700);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.18s ease;
+    }
+
+    .status-pill:hover { filter: brightness(0.97); }
+
+    .status-pill.connected {
+      background: var(--green-50);
+      border-color: var(--green-200);
+      color: var(--green-700);
+    }
+
+    .status-pill.offline {
+      background: var(--amber-50);
+      border-color: var(--amber-200);
+      color: var(--amber-700);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber-600);
+      flex-shrink: 0;
+    }
+
+    .status-pill.connected .status-dot {
+      background: var(--green-600);
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.2);
+    }
+
+    .status-text-desktop { display: none; }
+    .status-text-mobile { display: inline; }
+    @media (min-width: 640px) {
+      .status-text-desktop { display: inline; }
+      .status-text-mobile { display: none; }
+    }
+
+    /* Mobile Bottom Nav */
+    .mobile-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border-light);
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    @media (min-width: 860px) {
+      .mobile-nav { display: none; }
+    }
+
+    .mobile-nav-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      height: 62px;
+    }
+
+    .nav-btn-mobile {
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: #94a3b8;
+      font-family: var(--font-head);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 4px 2px;
+      transition: color 0.15s ease;
+    }
+
+    .nav-btn-mobile.active {
+      color: var(--teal-700);
+      font-weight: 700;
+    }
+
+    /* =========================================================================
+       MAIN CONTENT, TABS, CARDS & GRIDS
+       ========================================================================= */
+    main {
+      padding-top: 20px;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeUp 0.2s ease-out;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .stack { display: flex; flex-direction: column; gap: 18px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 10px; }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-sm);
+      padding: 20px;
+    }
+
+    @media (min-width: 640px) {
+      .card { padding: 22px 24px; }
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: 16.5px;
+      color: var(--text-main);
+    }
+
+    .card-subtitle {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Grids */
+    .grid-kpi {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 580px) { .grid-kpi { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1024px) { .grid-kpi { grid-template-columns: repeat(4, 1fr); } }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 768px) { .grid-2 { grid-template-columns: repeat(2, 1fr); } }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 640px) { .grid-3 { grid-template-columns: repeat(3, 1fr); } }
+
+    .grid-main-side {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    @media (min-width: 960px) {
+      .grid-main-side { grid-template-columns: 2fr 1fr; }
+    }
+
+    .grid-sim {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    @media (min-width: 960px) {
+      .grid-sim { grid-template-columns: 5fr 7fr; align-items: start; }
+    }
+
+    .grid-form-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .grid-form-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 520px) {
+      .grid-form-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    /* =========================================================================
+       KPI CARDS & PROGRESS
+       ========================================================================= */
+    .kpi-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-sm);
+      padding: 18px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-accent-blob {
+      position: absolute;
+      top: -24px;
+      right: -24px;
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0.7;
+    }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      position: relative;
+    }
+
+    .kpi-label {
+      font-family: var(--font-head);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: var(--radius-full);
+      font-family: var(--font-head);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-teal { background: var(--teal-50); color: var(--teal-700); border: 1px solid var(--teal-100); }
+    .badge-blue { background: var(--blue-50); color: var(--blue-700); border: 1px solid var(--blue-100); }
+    .badge-amber { background: var(--amber-50); color: var(--amber-700); border: 1px solid var(--amber-200); }
+    .badge-rose { background: var(--rose-50); color: var(--rose-700); border: 1px solid var(--rose-200); }
+    .badge-slate { background: var(--bg-muted); color: var(--text-secondary); border: 1px solid var(--border-light); }
+
+    .kpi-value {
+      font-family: var(--font-head);
+      font-size: 25px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      position: relative;
+    }
+
+    .kpi-unit {
+      font-family: var(--font-head);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-left: 4px;
+    }
+
+    .kpi-foot {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--bg-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .text-teal { color: var(--teal-700); }
+    .text-green { color: var(--green-600); }
+    .text-blue { color: var(--blue-700); }
+    .text-amber { color: var(--amber-600); }
+    .text-rose { color: var(--rose-600); }
+    .text-main { color: var(--text-main); }
+    .text-muted { color: var(--text-muted); }
+
+    /* Progress Bar */
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      background: var(--bg-muted);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+      padding: 2px;
+    }
+
+    .progress-track-sm {
+      height: 9px;
+      padding: 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: var(--radius-full);
+      background: linear-gradient(90deg, var(--teal-700), var(--teal-500), #34d399);
+      transition: width 0.45s ease;
+    }
+
+    /* Alerts */
+    .alert-bar {
+      border-radius: 14px;
+      padding: 13px 16px;
+      border: 1px solid;
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      font-size: 13.5px;
+    }
+
+    .alert-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-top: 6px;
+      flex-shrink: 0;
+    }
+
+    .alert-teal { background: var(--teal-50); border-color: var(--teal-100); color: var(--teal-900); }
+    .alert-teal .alert-dot { background: var(--teal-600); }
+    .alert-blue { background: var(--blue-50); border-color: var(--blue-100); color: #1e3a8a; }
+    .alert-blue .alert-dot { background: var(--blue-600); }
+    .alert-amber { background: var(--amber-50); border-color: var(--amber-200); color: #78350f; }
+    .alert-amber .alert-dot { background: var(--amber-600); }
+    .alert-rose { background: var(--rose-50); border-color: var(--rose-200); color: #881337; }
+    .alert-rose .alert-dot { background: var(--rose-600); }
+
+    .alert-title { font-family: var(--font-head); font-weight: 600; font-size: 13.5px; }
+    .alert-desc { font-size: 12.5px; opacity: 0.9; margin-top: 2px; }
+
+    /* Dark Emerald Formula Card */
+    .formula-banner {
+      background: linear-gradient(135deg, #0f3d39 0%, #0f766e 100%);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .formula-banner {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .formula-forecast-box {
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      padding: 12px 16px;
+      min-width: 245px;
+    }
+
+    /* =========================================================================
+       FORMS, BUTTONS & CONTROLS
+       ========================================================================= */
+    .field-label {
+      display: block;
+      font-family: var(--font-head);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .input, .select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 14px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input:focus, .select:focus {
+      outline: none;
+      border-color: var(--teal-600);
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+    }
+
+    .input-lg {
+      font-size: 17px;
+      font-weight: 700;
+      padding: 11px 14px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 16px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      font-family: var(--font-head);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .btn-primary {
+      background: var(--teal-700);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.22);
+    }
+    .btn-primary:hover { background: var(--teal-800); }
+
+    .btn-blue {
+      background: var(--blue-600);
+      color: #ffffff;
+    }
+    .btn-blue:hover { background: var(--blue-700); }
+
+    .btn-soft-teal {
+      background: var(--teal-50);
+      color: var(--teal-700);
+      border-color: var(--teal-100);
+    }
+    .btn-soft-teal:hover { background: var(--teal-100); }
+
+    .btn-soft-blue {
+      background: var(--blue-50);
+      color: var(--blue-700);
+      border-color: var(--blue-100);
+    }
+    .btn-soft-blue:hover { background: var(--blue-100); }
+
+    .btn-ghost {
+      background: var(--bg-muted);
+      color: var(--text-secondary);
+      border-color: var(--border-light);
+    }
+    .btn-ghost:hover { background: #e2e8f0; color: var(--text-main); }
+
+    .btn-danger {
+      background: var(--rose-600);
+      color: #ffffff;
+    }
+    .btn-danger:hover { background: var(--rose-700); }
+
+    .btn-block { width: 100%; }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+
+    /* Quick Pills */
+    .pill-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    @media (min-width: 480px) {
+      .pill-grid-4 { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .pill-grid-6 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    @media (min-width: 480px) {
+      .pill-grid-6 { grid-template-columns: repeat(6, 1fr); }
+    }
+
+    .pill-btn {
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border-light);
+      background: #ffffff;
+      color: var(--text-secondary);
+      font-family: var(--font-head);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      text-align: center;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--teal-500);
+      color: var(--teal-700);
+      background: var(--teal-50);
+    }
+
+    .pill-btn.active {
+      background: var(--teal-700);
+      border-color: var(--teal-700);
+      color: #ffffff;
+    }
+
+    /* Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      outline: none;
+      margin: 8px 0;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--teal-700);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.35);
+      cursor: pointer;
+    }
+
+    .checkbox-box {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-box input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--teal-700);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Subtle Panels */
+    .sub-panel {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .sub-panel-teal {
+      background: var(--teal-50);
+      border: 1px solid var(--teal-100);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .sub-panel-amber {
+      background: var(--amber-50);
+      border: 1px solid var(--amber-200);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    /* =========================================================================
+       SIMULATOR HIGHLIGHTS & SVG CHART
+       ========================================================================= */
+    .highlight-card-teal {
+      background: linear-gradient(135deg, var(--teal-700), #059669);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .highlight-card-blue {
+      background: linear-gradient(135deg, var(--blue-700), var(--blue-600));
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .compare-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 13.5px;
+      padding: 5px 0;
+    }
+
+    .compare-row + .compare-row {
+      border-top: 1px dashed #eef2f6;
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      user-select: none;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.94);
+      color: #ffffff;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      box-shadow: var(--shadow-md);
+      z-index: 10;
+      min-width: 175px;
+      display: none;
+      line-height: 1.5;
+    }
+
+    /* =========================================================================
+       TABLES
+       ========================================================================= */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 580px;
+      font-size: 13.5px;
+    }
+
+    thead th {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-family: var(--font-head);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border-light);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 11px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #f8fafc; }
+
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+
+    .icon-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .icon-btn:hover { background: var(--bg-muted); color: var(--blue-600); }
+    .icon-btn.del:hover { background: var(--rose-50); color: var(--rose-600); }
+
+    /* Collapsible */
+    .collapse-btn {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      cursor: pointer;
+    }
+    .collapse-btn:hover { background: var(--bg-subtle); }
+
+    /* =========================================================================
+       TIMELINE (REFINANCE TAB)
+       ========================================================================= */
+    .timeline-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 768px) {
+      .timeline-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .milestone-card {
+      border-radius: 13px;
+      padding: 15px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .milestone-card.done {
+      background: var(--teal-50);
+      border-color: #99f6e4;
+    }
+
+    .milestone-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-head);
+      font-size: 12px;
+      font-weight: 700;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: var(--text-secondary);
+    }
+
+    .milestone-card.done .milestone-num {
+      background: var(--teal-700);
+      border-color: var(--teal-700);
+      color: #ffffff;
+    }
+
+    .verdict-box {
+      border-radius: 14px;
+      padding: 18px 20px;
+      border: 1px solid var(--green-200);
+      background: var(--green-50);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    @media (min-width: 640px) {
+      .verdict-box {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+    .verdict-box.blue-win {
+      background: var(--blue-50);
+      border-color: var(--blue-100);
+    }
+
+    /* =========================================================================
+       MODAL & TOAST
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: 18px;
+      max-width: 400px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border-light);
+    }
+
+    .toast-stack {
+      position: fixed;
+      top: 76px;
+      right: 16px;
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 330px;
+      width: calc(100% - 32px);
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-family: var(--font-head);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      border: 1px solid;
+      animation: fadeUp 0.18s ease-out;
+    }
+    .toast-success { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+    .toast-warning { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+    .toast-error { background: #fff1f2; color: #9f1239; border-color: #fecdd3; }
+    .toast-info { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+
+    .hidden { display: none !important; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; word-break: break-all; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== TOP BAR ==================== -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V19a2 2 0 002 2h10a2 2 0 002-2V9.5M9 21v-6a2 2 0 012-2h2a2 2 0 012 2v6" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title" id="headerAccountName">สินเชื่อเพื่อที่อยู่อาศัย (8631xxxx0712)</div>
+          <div class="brand-sub">HomeLoan Pro — ระบบติดตามดอกเบี้ยรายวัน & วางแผนโปะบ้าน</div>
+        </div>
+      </div>
+
+      <nav class="desktop-nav" id="desktopNav" aria-label="เมนูหลัก">
+        <button class="nav-btn-desktop active" data-tab="dashboard">ภาพรวม</button>
+        <button class="nav-btn-desktop" data-tab="simulator">จำลองโปะบ้าน</button>
+        <button class="nav-btn-desktop" data-tab="payments">บันทึกจ่ายจริง</button>
+        <button class="nav-btn-desktop" data-tab="refinance">รีไฟแนนซ์ 3 ปี</button>
+        <button class="nav-btn-desktop" data-tab="settings">ตั้งค่า</button>
+      </nav>
+
+      <button id="statusBadgeBtn" class="status-pill offline" title="คลิกเพื่อดูและทดสอบการเชื่อมต่อ Firebase">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-text-desktop" id="statusTextDesktop">กำลังเชื่อมต่อ Firebase...</span>
+        <span class="status-text-mobile" id="statusTextMobile">Sync...</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="container">
+
+    <!-- ================================================================ -->
+    <!-- TAB 1: DASHBOARD (ภาพรวม)                                        -->
+    <!-- ================================================================ -->
+    <section id="tab-dashboard" class="tab-panel active">
+      <div class="stack">
+
+        <!-- Smart Alert Banners -->
+        <div id="alertContainer" class="stack-sm"></div>
+
+        <!-- 4 KPI Cards -->
+        <div class="grid-kpi">
+          <!-- KPI 1 -->
+          <div class="kpi-card">
+            <div class="kpi-accent-blob" style="background: var(--teal-50);"></div>
+            <div class="kpi-top">
+              <span class="kpi-label">เงินต้นคงเหลือล่าสุด</span>
+              <span class="badge badge-teal" id="kpiProgressBadge">3.90%</span>
+            </div>
+            <div class="kpi-value text-main" id="kpiBalance">4,186,179.48</div>
+            <div class="kpi-foot">
+              <span>ลดจากวันแรกแล้ว</span>
+              <span class="num text-green" style="font-weight: 700;" id="kpiPaidPrincipal">-169,820.52 บ.</span>
+            </div>
+          </div>
+
+          <!-- KPI 2 -->
+          <div class="kpi-card">
+            <div class="kpi-accent-blob" style="background: var(--blue-50);"></div>
+            <div class="kpi-top">
+              <span class="kpi-label">ดอกเบี้ยรายวัน ณ วันนี้</span>
+              <span class="badge badge-blue" id="kpiRateBadge">2.99%</span>
+            </div>
+            <div class="kpi-value text-blue">
+              <span id="kpiDailyInterest">342.92</span><span class="kpi-unit">บาท/วัน</span>
+            </div>
+            <div class="kpi-foot">
+              <span id="kpiDay1InterestLabel">วันแรก 356.83 บ./วัน</span>
+              <span class="num text-green" style="font-weight: 700;" id="kpiDailySaved">ลด 13.91/วัน</span>
+            </div>
+          </div>
+
+          <!-- KPI 3 -->
+          <div class="kpi-card">
+            <div class="kpi-accent-blob" style="background: var(--amber-50);"></div>
+            <div class="kpi-top">
+              <span class="kpi-label">ดอกเบี้ยสะสมถึงวันนี้</span>
+              <span class="badge badge-amber" id="kpiDaysSinceBadge">0 วัน</span>
+            </div>
+            <div class="kpi-value text-amber">
+              <span id="kpiAccruedInterest">0.00</span><span class="kpi-unit">บาท</span>
+            </div>
+            <div class="kpi-foot">
+              <span id="kpiAccruedNote">นับจากงวดล่าสุด</span>
+              <span class="num text-main" style="font-weight: 600;" id="kpiLastPayDate">27 พ.ย. 2569</span>
+            </div>
+          </div>
+
+          <!-- KPI 4 -->
+          <div class="kpi-card">
+            <div class="kpi-accent-blob" style="background: var(--rose-50);"></div>
+            <div class="kpi-top">
+              <span class="kpi-label">ครบ 3 ปี รีไฟแนนซ์</span>
+              <span class="badge badge-rose" id="kpiRefiDaysBadge">0 วัน</span>
+            </div>
+            <div class="kpi-value text-main" style="font-size: 21px; padding-top: 3px;" id="kpiRefiCountdown">-</div>
+            <div class="kpi-foot">
+              <span>ปลดล็อกค่าปรับ 3%</span>
+              <span class="num text-rose" style="font-weight: 700;" id="kpiRefiDate">17 ต.ค. 2571</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress Card & Tax Deduction Card -->
+        <div class="grid-main-side">
+          <!-- Progress Card -->
+          <div class="card" style="display: flex; flex-direction: column; justify-content: space-between; gap: 18px;">
+            <div>
+              <div class="card-header" style="margin-bottom: 12px;">
+                <div>
+                  <h2 class="card-title">ความคืบหน้าการปลดหนี้บ้าน</h2>
+                  <p class="card-subtitle">เทียบกับวงเงินกู้ตั้งต้น <span class="num text-main" style="font-weight: 600;" id="progOrigLoan">4,356,000.00</span> บาท (เริ่มกู้ <span id="progStartDate">17 ต.ค. 2568</span>)</p>
+                </div>
+                <span class="num text-teal" style="font-size: 20px; font-weight: 700;" id="progPercentText">3.90%</span>
+              </div>
+
+              <div class="progress-track">
+                <div class="progress-fill" id="progBarFill" style="width: 3.9%;"></div>
+              </div>
+
+              <div class="grid-3" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--bg-muted);">
+                <div>
+                  <div style="font-size: 12px; color: var(--text-muted);">เงินต้นที่ลดลงแล้ว</div>
+                  <div class="num text-teal" style="font-size: 16px; font-weight: 700;" id="progPaidAmt">169,820.52 บ.</div>
+                </div>
+                <div>
+                  <div style="font-size: 12px; color: var(--text-muted);">เงินต้นคงเหลือ</div>
+                  <div class="num text-main" style="font-size: 16px; font-weight: 700;" id="progRemainAmt">4,186,179.48 บ.</div>
+                </div>
+                <div>
+                  <div style="font-size: 12px; color: var(--text-muted);">งวดที่บันทึกในระบบ</div>
+                  <div class="num text-blue" style="font-size: 16px; font-weight: 700;" id="progLoggedCount">0 งวด</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="btn-row" style="padding-top: 14px; border-top: 1px solid var(--bg-muted);">
+              <button class="btn btn-primary" onclick="window.App.switchTab('payments')">+ บันทึกการจ่าย / โปะงวดใหม่</button>
+              <button class="btn btn-soft-blue" onclick="window.App.switchTab('simulator')">จำลองแผนโปะบ้าน</button>
+              <button class="btn btn-ghost" onclick="window.App.downloadCalendarICS('all')">เพิ่มแจ้งเตือนลงปฏิทิน (.ics)</button>
+            </div>
+          </div>
+
+          <!-- Tax Deduction Card -->
+          <div class="card" style="display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+            <div>
+              <div class="card-header" style="margin-bottom: 10px;">
+                <h2 class="card-title" style="font-size: 15.5px;">ดอกเบี้ยลดหย่อนภาษี</h2>
+                <select id="taxYearSelect" class="select num" style="width: auto; padding: 4px 10px; font-size: 12.5px; font-weight: 600;"></select>
+              </div>
+              <p class="card-subtitle" style="margin-bottom: 12px;">ลดหย่อนภาษีตามจ่ายจริง สูงสุด 100,000 บาท/ปี (ม.ค.–ธ.ค.)</p>
+
+              <div class="sub-panel">
+                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                  <span style="font-size: 12.5px; color: var(--text-secondary);">ดอกเบี้ยรวมปีปฏิทินนี้</span>
+                  <span class="num text-teal" style="font-size: 19px; font-weight: 700;" id="taxTotalInterest">0.00 บ.</span>
+                </div>
+                <div class="progress-track progress-track-sm" style="margin: 10px 0 6px;">
+                  <div class="progress-fill" id="taxProgressBar" style="width: 0%;"></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-muted);">
+                  <span id="taxPctUsed">ใช้สิทธิ์แล้ว 0.0%</span>
+                  <span>เพดาน 100,000 บ.</span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="field-label" for="priorTaxInterestInput">ดอกเบี้ยสะสมก่อนเริ่มใช้แอปในปีนี้ (บาท)</label>
+              <div style="display: flex; gap: 8px;">
+                <input type="number" step="0.01" min="0" id="priorTaxInterestInput" class="input num" placeholder="เช่น 95000" />
+                <button id="savePriorTaxBtn" class="btn btn-primary btn-sm" style="padding: 0 14px;">บันทึก</button>
+              </div>
+              <p style="font-size: 11.5px; color: var(--text-muted); margin-top: 5px;">ระบบจะนำมารวมกับดอกเบี้ยที่บันทึกในแอปปีเดียวกันให้อัตโนมัติ</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dark Emerald Formula & 30-Day Forecast Banner -->
+        <div class="formula-banner">
+          <div class="stack-sm" style="gap: 6px;">
+            <div style="font-family: var(--font-head); font-size: 12px; color: #99f6e4; font-weight: 600;">
+              สูตรคำนวณลดต้นลดดอกรายวันจริงของบัญชีคุณ (รองรับปี 365 / 366 วัน)
+            </div>
+            <div class="num" style="font-size: 16px; font-weight: 600;" id="dashboardFormulaLive">
+              (4,186,179.48 × 2.99%) ÷ 365 วัน = <span style="color: #6ee7b7; font-weight: 700;">342.92 บาท/วัน</span>
+            </div>
+            <div style="font-size: 13px; color: #ccfbf1;">
+              ทุกๆ <strong style="color:#fff;">100,000 บาท</strong> ที่โปะเข้าเงินต้น จะลดดอกเบี้ยลงทันทีวันละ
+              <strong class="num" style="color:#6ee7b7;" id="dashPer100kDaily">8.19</strong> บาท
+              (ประหยัดปีละ <strong class="num" style="color:#6ee7b7;" id="dashPer100kYearly">2,990</strong> บาท)
+            </div>
+          </div>
+
+          <div class="formula-forecast-box">
+            <div style="font-family: var(--font-head); font-size: 11.5px; color: #99f6e4; margin-bottom: 4px;">คาดการณ์งวดถัดไป (รอบ 30 วัน)</div>
+            <div class="num" style="font-size: 13.5px; font-weight: 600;">
+              ดอกเบี้ยรวม ~<span id="dashNext30Int">10,287.68</span> บ.
+            </div>
+            <div class="num" style="font-size: 12px; color: #e2e8f0; margin-top: 4px;">
+              • จ่ายปกติ <span id="dashForecastNormalPay">21,900</span> → ตัดต้น <strong style="color:#fff;" id="dashForecastNormalPrin">11,612.32</strong> บ.
+            </div>
+            <div class="num" style="font-size: 12px; color: #6ee7b7; margin-top: 2px;">
+              • โปะ +10% <span id="dashForecastPlus10Pay">24,090</span> → ตัดต้น <strong style="color:#fff;" id="dashForecastPlus10Prin">13,802.32</strong> บ.
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 2: SIMULATOR (จำลองโปะบ้าน)                                  -->
+    <!-- ================================================================ -->
+    <section id="tab-simulator" class="tab-panel">
+      <div class="stack">
+        <div class="grid-sim">
+
+          <!-- Left: Controls -->
+          <div class="card stack-sm" style="gap: 14px;">
+            <div class="card-header" style="margin-bottom: 2px;">
+              <h2 class="card-title">ตั้งค่าจำลองแผนโปะบ้าน</h2>
+              <button id="simSyncLatestBtn" class="btn btn-soft-teal btn-sm">ใช้ยอดคงเหลือล่าสุด</button>
+            </div>
+
+            <div>
+              <label class="field-label" for="simPrincipal">เงินต้นตั้งต้น (บาท)</label>
+              <input type="number" id="simPrincipal" class="input num" step="100" min="1000" />
+            </div>
+
+            <div>
+              <label class="field-label" for="simNormalPay">ค่างวดปกติตามสัญญา (บาท/เดือน)</label>
+              <input type="number" id="simNormalPay" class="input num" step="100" min="1000" />
+            </div>
+
+            <!-- Interest Rates -->
+            <div class="sub-panel stack-sm">
+              <div class="grid-form-2">
+                <div>
+                  <label class="field-label" for="simFixedRate">ดอกเบี้ย 3 ปีแรก (%)</label>
+                  <input type="number" id="simFixedRate" class="input num" step="0.01" min="0.1" max="25" />
+                </div>
+                <div id="simFloatWrapper">
+                  <label class="field-label" for="simFloatRate">ดอกเบี้ยปีที่ 4+ (%)</label>
+                  <input type="number" id="simFloatRate" class="input num" step="0.05" min="0.1" max="25" />
+                </div>
+              </div>
+
+              <label class="checkbox-box" style="background: #ffffff; border: 1px solid var(--border-light);">
+                <input type="checkbox" id="simKeepLowRateCheck" />
+                <span style="font-family: var(--font-head); font-size: 12.5px; font-weight: 600; color: var(--teal-800);">
+                  จำลองรีไฟแนนซ์ทุก 3 ปี (คงดอกเบี้ยต่ำตลอดสัญญา)
+                </span>
+              </label>
+
+              <div id="simSplitInfo" style="font-size: 11.5px; color: var(--text-muted);">
+                เหลือช่วงดอกเบี้ย 3 ปีแรกอีก <strong class="num text-teal" id="simRemainFixedMonths">23</strong> งวด (ถึง <span id="simRefiEndText">17 ต.ค. 2571</span>)
+              </div>
+            </div>
+
+            <!-- Extra Prepayment -->
+            <div class="sub-panel-teal stack-sm">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                <span style="font-family: var(--font-head); font-size: 12.5px; font-weight: 700; color: var(--teal-900);">โปะเพิ่มรายเดือน (ลดต้น 100%)</span>
+                <span class="badge badge-teal num">รวมจ่าย <span id="simTotalPayBadge">24,090</span> บ./ด.</span>
+              </div>
+
+              <div class="pill-grid-6">
+                <button type="button" class="pill-btn sim-pct-pill" data-pct="0">0%</button>
+                <button type="button" class="pill-btn sim-pct-pill active" data-pct="10">+10%</button>
+                <button type="button" class="pill-btn sim-pct-pill" data-pct="20">+20%</button>
+                <button type="button" class="pill-btn sim-pct-pill" data-pct="30">+30%</button>
+                <button type="button" class="pill-btn sim-pct-pill" data-pct="50">+50%</button>
+                <button type="button" class="pill-btn sim-pct-pill" data-pct="100">+100%</button>
+              </div>
+
+              <input type="range" id="simExtraSlider" min="0" max="150" step="1" value="10" />
+
+              <div class="grid-form-2">
+                <div>
+                  <label class="field-label" for="simExtraPct">โปะเพิ่ม (%)</label>
+                  <input type="number" id="simExtraPct" class="input num" step="1" min="0" max="500" value="10" />
+                </div>
+                <div>
+                  <label class="field-label" for="simExtraBaht">โปะเพิ่ม (บาท/เดือน)</label>
+                  <input type="number" id="simExtraBaht" class="input num" step="100" min="0" value="2190" />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="field-label" for="simAnnualLump">โปะเงินก้อนพิเศษรายปี / โบนัส (บาท/ปี)</label>
+              <input type="number" id="simAnnualLump" class="input num" step="5000" min="0" value="0" />
+            </div>
+          </div>
+
+          <!-- Right: Results & SVG Chart -->
+          <div class="stack">
+
+            <div id="simWarningBox" class="alert-bar alert-rose hidden">
+              <span class="alert-dot"></span>
+              <div>
+                <div class="alert-title">ค่างวดไม่เพียงพอต่อดอกเบี้ย หรือใช้เวลาผ่อนเกิน 50 ปี</div>
+                <div class="alert-desc">ยอดจ่ายต่อเดือนน้อยกว่าหรือเท่ากับดอกเบี้ยที่เกิดขึ้น ทำให้เงินต้นไม่ลดลง กรุณาเพิ่มค่างวด ยอดโปะ หรือปรับลดดอกเบี้ยคาดการณ์</div>
+              </div>
+            </div>
+
+            <!-- Highlight Savings Banner -->
+            <div class="grid-2">
+              <div class="highlight-card-teal">
+                <div style="font-family: var(--font-head); font-size: 12px; color: #ccfbf1;">ช่วยลดระยะเวลาผ่อนลงได้</div>
+                <div class="num" style="font-size: 26px; font-weight: 700; margin-top: 3px;" id="simTimeSaved">-</div>
+                <div style="font-size: 12px; color: #ccfbf1; margin-top: 4px;" id="simMonthsSavedSub">ลดลง 0 งวด</div>
+              </div>
+              <div class="highlight-card-blue">
+                <div style="font-family: var(--font-head); font-size: 12px; color: #dbeafe;">ประหยัดดอกเบี้ยรวมทั้งหมด</div>
+                <div class="num" style="font-size: 26px; font-weight: 700; margin-top: 3px;" id="simInterestSaved">0 บ.</div>
+                <div style="font-size: 12px; color: #dbeafe; margin-top: 4px;" id="simInterestSavedPct">ประหยัดลง 0% จากแผนปกติ</div>
+              </div>
+            </div>
+
+            <!-- Comparison Cards -->
+            <div class="grid-2">
+              <div class="card" style="padding: 18px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                  <span style="font-family: var(--font-head); font-size: 13px; font-weight: 700; color: var(--text-muted);">แผนจ่ายปกติ</span>
+                  <span class="badge badge-slate num" id="simBasePayLabel">21,900 บ./ด.</span>
+                </div>
+                <div class="compare-row">
+                  <span class="text-muted">ระยะเวลาผ่อน</span>
+                  <strong class="num text-main" id="simBaseDuration">-</strong>
+                </div>
+                <div class="compare-row">
+                  <span class="text-muted">จำนวนงวด</span>
+                  <strong class="num text-main" id="simBaseMonths">-</strong>
+                </div>
+                <div class="compare-row">
+                  <span class="text-muted">เดือน-ปีที่ปลดหนี้</span>
+                  <strong class="num text-main" id="simBaseEndDate">-</strong>
+                </div>
+                <div class="compare-row">
+                  <span class="text-muted">ดอกเบี้ยรวมทั้งหมด</span>
+                  <strong class="num text-rose" id="simBaseTotalInt">-</strong>
+                </div>
+              </div>
+
+              <div class="card" style="padding: 18px; border: 2px solid rgba(15, 118, 110, 0.35);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                  <span style="font-family: var(--font-head); font-size: 13px; font-weight: 700; color: var(--teal-700);">แผนโปะเพิ่มของคุณ</span>
+                  <span class="badge badge-teal num" id="simPrepayLabel">24,090 บ./ด.</span>
+                </div>
+                <div class="compare-row">
+                  <span class="text-muted">ระยะเวลาผ่อน</span>
+                  <strong class="num text-teal" id="simPrepayDuration">-</strong>
+                </div>
+                <div class="compare-row">
+                  <span class="text-muted">จำนวนงวด</span>
+                  <strong class="num text-teal" id="simPrepayMonths">-</strong>
+                </div>
+                <div class="compare-row">
+                  <span class="text-muted">เดือน-ปีที่ปลดหนี้</span>
+                  <strong class="num text-teal" id="simPrepayEndDate">-</strong>
+                </div>
+                <div class="compare-row">
+                  <span class="text-muted">ดอกเบี้ยรวมทั้งหมด</span>
+                  <strong class="num text-green" id="simPrepayTotalInt">-</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pure Inline SVG Line Chart -->
+            <div class="card" style="padding: 18px 20px;">
+              <div class="card-header" style="margin-bottom: 10px;">
+                <div>
+                  <h3 class="card-title" style="font-size: 15px;">กราฟเปรียบเทียบยอดเงินต้นคงเหลือรายปี</h3>
+                  <p class="card-subtitle">ชี้หรือแตะบนกราฟเพื่อดูตัวเลขเปรียบเทียบในแต่ละปี (หน่วย: ล้านบาท)</p>
+                </div>
+                <div style="display: flex; gap: 12px; font-family: var(--font-head); font-size: 11.5px;">
+                  <span style="display: inline-flex; align-items: center; gap: 5px; color: var(--text-muted);">
+                    <span style="width: 14px; height: 2px; border-top: 2px dashed #94a3b8; display: inline-block;"></span> แผนปกติ
+                  </span>
+                  <span style="display: inline-flex; align-items: center; gap: 5px; color: var(--teal-700); font-weight: 600;">
+                    <span style="width: 14px; height: 3px; background: var(--teal-700); border-radius: 2px; display: inline-block;"></span> แผนโปะ
+                  </span>
+                </div>
+              </div>
+              <div class="chart-wrap" id="simChartWrap">
+                <svg id="simChartSvg" viewBox="0 0 720 280" width="100%" height="auto" style="display: block; overflow: visible;"></svg>
+                <div id="simChartTooltip" class="chart-tooltip"></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Collapsible Year-by-Year Amortization Table -->
+        <div class="card" style="padding: 0; overflow: hidden;">
+          <button id="toggleAmortBtn" class="collapse-btn">
+            <div>
+              <h3 class="card-title" style="font-size: 15.5px;">ตารางผ่อนชำระรายปี (แผนโปะของคุณ)</h3>
+              <p class="card-subtitle">คลิกเพื่อกางดูยอดตัดเงินต้น ดอกเบี้ยรายปี และยอดหนี้คงเหลือจนหมดสัญญา</p>
+            </div>
+            <span id="amortToggleText" class="badge badge-slate">แสดงตาราง ▼</span>
+          </button>
+          <div id="amortTableWrap" class="hidden" style="padding: 0 20px 20px;">
+            <div class="table-wrap" style="max-height: 380px; overflow-y: auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ปีที่ / พ.ศ.</th>
+                    <th class="text-right">ดอกเบี้ยเฉลี่ย</th>
+                    <th class="text-right">จ่ายรวมทั้งปี</th>
+                    <th class="text-right">ตัดเงินต้น</th>
+                    <th class="text-right">จ่ายดอกเบี้ย</th>
+                    <th class="text-right">เงินต้นคงเหลือ</th>
+                  </tr>
+                </thead>
+                <tbody id="amortTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 3: PAYMENT LEDGER (บันทึกจ่ายจริง)                            -->
+    <!-- ================================================================ -->
+    <section id="tab-payments" class="tab-panel">
+      <div class="grid-sim">
+
+        <!-- Add / Edit Form -->
+        <div class="card stack-sm" style="gap: 14px;">
+          <div class="card-header" style="margin-bottom: 2px;">
+            <h2 class="card-title" id="payFormTitle">บันทึกการจ่าย / โปะงวดใหม่</h2>
+            <button id="payCancelEditBtn" class="btn btn-ghost btn-sm hidden">ยกเลิกแก้ไข</button>
+          </div>
+          <input type="hidden" id="payEditId" value="" />
+
+          <div class="grid-form-2">
+            <div>
+              <label class="field-label" for="payDate">วันที่จ่ายเงิน</label>
+              <input type="date" id="payDate" class="input num" />
+            </div>
+            <div>
+              <label class="field-label" for="payRate">อัตราดอกเบี้ย (%)</label>
+              <input type="number" id="payRate" class="input num" step="0.01" min="0" max="30" />
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" for="payAmount">ยอดเงินที่จ่ายจริง (บาท)</label>
+            <input type="number" id="payAmount" class="input input-lg num" step="0.01" min="0.01" />
+            <div class="pill-grid-4" style="margin-top: 8px;">
+              <button type="button" class="pill-btn pay-quick-btn" data-mode="normal">21,900 ปกติ</button>
+              <button type="button" class="pill-btn pay-quick-btn" data-mode="plus10">24,090 +10%</button>
+              <button type="button" class="pill-btn pay-quick-btn" data-mode="plus20">26,280 +20%</button>
+              <button type="button" class="pill-btn pay-quick-btn" data-mode="extra10k">10,000 โปะพิเศษ</button>
+            </div>
+          </div>
+
+          <!-- Real-Time Preview -->
+          <div class="sub-panel stack-sm" style="gap: 7px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-family: var(--font-head); font-size: 12.5px; font-weight: 700; color: var(--text-secondary);">พรีวิวการคำนวณอัตโนมัติ</span>
+              <span class="badge badge-slate num" id="prevDays">0 วัน</span>
+            </div>
+            <div class="compare-row" style="font-size: 13px;">
+              <span class="text-muted">เงินต้นก่อนจ่าย</span>
+              <span class="num text-main" style="font-weight: 600;" id="prevOldBalance">0.00 บ.</span>
+            </div>
+            <div class="compare-row" style="font-size: 13px;">
+              <span class="text-muted">ดอกเบี้ยในรอบนี้</span>
+              <span class="num text-rose" style="font-weight: 700;" id="prevInterest">0.00 บ.</span>
+            </div>
+            <div class="compare-row" style="font-size: 13px;">
+              <span class="text-muted">เงินต้นที่ตัดได้</span>
+              <span class="num text-teal" style="font-weight: 700;" id="prevPrincipal">0.00 บ.</span>
+            </div>
+            <div class="compare-row" style="font-size: 14px; border-top: 1px solid var(--border-light); padding-top: 8px;">
+              <strong class="font-head">เงินต้นคงเหลือใหม่</strong>
+              <strong class="num text-main" id="prevNewBalance">0.00 บ.</strong>
+            </div>
+            <div class="compare-row" style="font-size: 12.5px; border-top: none; padding-top: 0;">
+              <span class="text-blue">ดอกเบี้ยรายวันใหม่หลังจ่าย</span>
+              <strong class="num text-blue" id="prevNewDaily">0.00 บ./วัน</strong>
+            </div>
+          </div>
+
+          <!-- Manual Reconcile Option -->
+          <div class="sub-panel-amber">
+            <label class="checkbox-box" style="padding: 0;">
+              <input type="checkbox" id="payManualCheck" />
+              <span style="font-family: var(--font-head); font-size: 12.5px; font-weight: 600; color: #78350f;">
+                ปรับแก้ตัวเลขให้ตรงสลิปธนาคารเป๊ะ (Reconcile)
+              </span>
+            </label>
+            <div id="payManualFields" class="grid-form-2 hidden" style="margin-top: 10px;">
+              <div>
+                <label class="field-label" for="payManualInterest" style="color: #78350f;">ดอกเบี้ยจริงตามสลิป (บ.)</label>
+                <input type="number" id="payManualInterest" class="input num" step="0.01" min="0" />
+              </div>
+              <div>
+                <label class="field-label" for="payManualPrincipal" style="color: #78350f;">เงินต้นจริงตามสลิป (บ.)</label>
+                <input type="number" id="payManualPrincipal" class="input num" step="0.01" min="0" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" for="payNote">หมายเหตุ (ไม่บังคับ)</label>
+            <input type="text" id="payNote" class="input" placeholder="เช่น โอนจ่ายก่อนสิ้นเดือน / โปะเพิ่มพิเศษ" />
+          </div>
+
+          <button id="savePaymentBtn" class="btn btn-primary btn-block" style="padding: 12px;">
+            <span id="savePaymentBtnText">บันทึกงวดนี้ลงระบบ</span>
+          </button>
+        </div>
+
+        <!-- History Table -->
+        <div class="card stack-sm" style="gap: 14px;">
+          <div class="card-header" style="margin-bottom: 0;">
+            <div>
+              <h2 class="card-title">ประวัติการจ่ายและโปะบ้าน</h2>
+              <p class="card-subtitle">เรียงตามวันที่และคำนวณยอดคงเหลือไล่ต่อกันอัตโนมัติทุกครั้งที่เพิ่ม/แก้ไข/ลบ</p>
+            </div>
+            <button id="exportCsvBtn" class="btn btn-ghost btn-sm">ส่งออก CSV (Excel)</button>
+          </div>
+
+          <div class="grid-3">
+            <div class="sub-panel" style="padding: 11px 13px;">
+              <div style="font-size: 11.5px; color: var(--text-muted);">ยอดจ่ายรวมที่บันทึก</div>
+              <div class="num text-main" style="font-size: 15.5px; font-weight: 700;" id="logSumPaid">0.00 บ.</div>
+            </div>
+            <div class="sub-panel-teal" style="padding: 11px 13px;">
+              <div style="font-size: 11.5px; color: var(--teal-700);">ตัดเงินต้นรวม</div>
+              <div class="num text-teal" style="font-size: 15.5px; font-weight: 700;" id="logSumPrin">0.00 บ.</div>
+            </div>
+            <div style="background: var(--rose-50); border: 1px solid var(--rose-200); border-radius: 12px; padding: 11px 13px;">
+              <div style="font-size: 11.5px; color: var(--rose-700);">จ่ายดอกเบี้ยรวม</div>
+              <div class="num text-rose" style="font-size: 15.5px; font-weight: 700;" id="logSumInt">0.00 บ.</div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>วันที่ / รอบวัน</th>
+                  <th class="text-right">ยอดจ่าย</th>
+                  <th class="text-right">ตัดเงินต้น</th>
+                  <th class="text-right">ดอกเบี้ย</th>
+                  <th class="text-right">คงเหลือ</th>
+                  <th class="text-center">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="paymentLogBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 4: REFINANCE 3 YEARS (รีไฟแนนซ์ 3 ปี)                         -->
+    <!-- ================================================================ -->
+    <section id="tab-refinance" class="tab-panel">
+      <div class="stack">
+
+        <!-- 4-Milestone Timeline -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">ไทม์ไลน์เตรียมตัวรีไฟแนนซ์ / ขอ Retention ครบ 3 ปี</h2>
+              <p class="card-subtitle">เริ่มกู้ <strong id="refiStartLabel">17 ต.ค. 2568</strong> → ครบกำหนดสัญญา 3 ปีวันที่ <strong class="text-rose" id="refiEndLabel">17 ต.ค. 2571</strong></p>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-primary btn-sm" onclick="window.App.downloadCalendarICS('refinance')">โหลดแจ้งเตือนรีไฟแนนซ์ (.ics)</button>
+              <button class="btn btn-ghost btn-sm" onclick="window.App.downloadCalendarICS('monthly')">โหลดแจ้งเตือนรายเดือน (.ics)</button>
+            </div>
+          </div>
+          <div class="timeline-grid" id="refiTimelineGrid"></div>
+        </div>
+
+        <!-- Retention vs Refinance 3-Year Cost Calculator -->
+        <div class="card stack">
+          <div class="card-header" style="margin-bottom: 0;">
+            <div>
+              <h2 class="card-title">เครื่องคำนวณเทียบ Retention vs รีไฟแนนซ์ (3 ปีถัดไป)</h2>
+              <p class="card-subtitle">คำนวณดอกเบี้ยรวม 36 งวด + ค่าธรรมเนียมทั้งหมด เพื่อดูว่าทางเลือกไหนคุ้มกว่ากันกี่บาท</p>
+            </div>
+            <button id="refiAutoEstBtn" class="btn btn-soft-teal btn-sm">คำนวณยอดหนี้คาดการณ์ ณ ครบ 3 ปี</button>
+          </div>
+
+          <div class="sub-panel grid-2">
+            <div>
+              <label class="field-label" for="refiProjBalance">ยอดหนี้คาดการณ์ ณ วันครบ 3 ปี (บาท)</label>
+              <input type="number" id="refiProjBalance" class="input num" step="1000" min="10000" />
+              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;" id="refiProjHint">คาดการณ์อัตโนมัติจากแผนผ่อนต่อเนื่อง</div>
+            </div>
+            <div>
+              <label class="field-label" for="refiMonthlyPay">ยอดผ่อนต่อเดือนในช่วง 3 ปีถัดไป (บาท)</label>
+              <input type="number" id="refiMonthlyPay" class="input num" step="100" min="1000" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <!-- Retention -->
+            <div class="card" style="padding: 18px; border: 1px solid var(--border-light); box-shadow: none;">
+              <div style="display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--bg-muted); margin-bottom: 12px;">
+                <span class="badge badge-blue" style="font-size: 13px; padding: 4px 10px;">A</span>
+                <div>
+                  <h3 class="font-head" style="font-size: 14.5px; font-weight: 700;">ขอ Retention (ธนาคารเดิม)</h3>
+                  <p style="font-size: 12px; color: var(--text-muted);">ไม่เสียค่าจดจำนอง ไม่ต้องยื่นเอกสารรายได้ใหม่</p>
+                </div>
+              </div>
+              <div class="stack-sm">
+                <div>
+                  <label class="field-label" for="retRate">อัตราดอกเบี้ยเฉลี่ย 3 ปี (%)</label>
+                  <input type="number" id="retRate" class="input num" step="0.05" value="3.75" />
+                </div>
+                <div>
+                  <label class="field-label" for="retFee">ค่าเปลี่ยนสัญญา Retention (บาท)</label>
+                  <input type="number" id="retFee" class="input num" step="500" value="0" />
+                </div>
+                <div class="sub-panel" style="margin-top: 4px;">
+                  <div class="compare-row" style="font-size: 13px;">
+                    <span class="text-muted">ดอกเบี้ยรวม 3 ปี (36 งวด)</span>
+                    <span class="num" style="font-weight: 600;" id="retInt3Yr">0 บ.</span>
+                  </div>
+                  <div class="compare-row" style="font-size: 13px;">
+                    <span class="text-muted">ค่าเปลี่ยนสัญญา</span>
+                    <span class="num" style="font-weight: 600;" id="retFeeOut">0 บ.</span>
+                  </div>
+                  <div class="compare-row" style="font-size: 14.5px; border-top: 1px solid var(--border-light); padding-top: 8px;">
+                    <strong class="font-head">ต้นทุนรวม 3 ปี</strong>
+                    <strong class="num text-blue" id="retTotalCost">0 บ.</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Refinance -->
+            <div class="card" style="padding: 18px; border: 1px solid var(--border-light); box-shadow: none;">
+              <div style="display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--bg-muted); margin-bottom: 12px;">
+                <span class="badge badge-teal" style="font-size: 13px; padding: 4px 10px;">B</span>
+                <div>
+                  <h3 class="font-head" style="font-size: 14.5px; font-weight: 700;">รีไฟแนนซ์ (ย้ายธนาคารใหม่)</h3>
+                  <p style="font-size: 12px; color: var(--text-muted);">ดอกเบี้ยมักต่ำกว่า แต่มีค่าจดจำนองและประเมิน</p>
+                </div>
+              </div>
+              <div class="stack-sm">
+                <div>
+                  <label class="field-label" for="refiRate">อัตราดอกเบี้ยเฉลี่ย 3 ปีธนาคารใหม่ (%)</label>
+                  <input type="number" id="refiRate" class="input num" step="0.05" value="3.10" />
+                </div>
+                <div class="grid-form-2">
+                  <div>
+                    <label class="field-label" for="refiAppraisal">ค่าประเมินบ้าน (บ.)</label>
+                    <input type="number" id="refiAppraisal" class="input num" step="500" value="3000" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="refiStamp">ค่าอากรแสตมป์ 0.05%</label>
+                    <input type="number" id="refiStamp" class="input num" step="100" value="1930" />
+                  </div>
+                </div>
+                <label class="checkbox-box sub-panel-teal" style="padding: 9px 11px;">
+                  <input type="checkbox" id="refiFreeMortgage" />
+                  <span style="font-family: var(--font-head); font-size: 12px; font-weight: 600; color: var(--teal-900);">
+                    ได้โปร "ฟรีค่าจดจำนอง 1%" (ประหยัด ~<span class="num" id="refiMortgageHint">38,600</span> บ.)
+                  </span>
+                </label>
+                <div class="sub-panel">
+                  <div class="compare-row" style="font-size: 13px;">
+                    <span class="text-muted">ดอกเบี้ยรวม 3 ปี (36 งวด)</span>
+                    <span class="num" style="font-weight: 600;" id="refiInt3Yr">0 บ.</span>
+                  </div>
+                  <div class="compare-row" style="font-size: 13px;">
+                    <span class="text-muted">ค่าจดจำนอง + ค่าประเมิน + อากร</span>
+                    <span class="num" style="font-weight: 600;" id="refiFeeOut">0 บ.</span>
+                  </div>
+                  <div class="compare-row" style="font-size: 14.5px; border-top: 1px solid var(--border-light); padding-top: 8px;">
+                    <strong class="font-head">ต้นทุนรวม 3 ปี</strong>
+                    <strong class="num text-teal" id="refiTotalCost">0 บ.</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Verdict -->
+          <div class="verdict-box" id="refiVerdictBox">
+            <div>
+              <div class="font-head" style="font-size: 12px; font-weight: 700; color: var(--green-700);" id="refiVerdictTag">สรุปผลความคุ้มค่าใน 3 ปี</div>
+              <div class="font-head" style="font-size: 18px; font-weight: 700; color: var(--text-main); margin-top: 2px;" id="refiVerdictTitle">-</div>
+              <div style="font-size: 13px; color: var(--text-secondary); margin-top: 3px;" id="refiVerdictDesc">-</div>
+            </div>
+            <div style="text-align: right; flex-shrink: 0;">
+              <div style="font-size: 12px; color: var(--text-muted);">ประหยัดกว่าสุทธิ</div>
+              <div class="num text-green" style="font-size: 24px; font-weight: 700;" id="refiVerdictSavings">0 บ.</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 5: SETTINGS & FIREBASE (ตั้งค่า)                             -->
+    <!-- ================================================================ -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="grid-2">
+
+        <!-- Loan Parameters Editor -->
+        <div class="card stack-sm" style="gap: 13px;">
+          <h2 class="card-title">ข้อมูลสัญญาเงินกู้ & ยอดตั้งต้น</h2>
+
+          <div>
+            <label class="field-label" for="setAccountName">ชื่อบัญชีสินเชื่อ</label>
+            <input type="text" id="setAccountName" class="input" />
+          </div>
+
+          <div class="grid-form-2">
+            <div>
+              <label class="field-label" for="setOriginalLoanAmount">วงเงินกู้ตั้งต้น (บาท)</label>
+              <input type="number" id="setOriginalLoanAmount" class="input num" step="0.01" />
+            </div>
+            <div>
+              <label class="field-label" for="setLoanTermYears">ระยะเวลากู้ทั้งหมด (ปี)</label>
+              <input type="number" id="setLoanTermYears" class="input num" min="1" max="40" />
+            </div>
+          </div>
+
+          <div class="grid-form-2">
+            <div>
+              <label class="field-label" for="setLoanStartDate">วันเริ่มกู้ / เบิกจ่ายครั้งแรก</label>
+              <input type="date" id="setLoanStartDate" class="input num" />
+            </div>
+            <div>
+              <label class="field-label" for="setRefinanceDate">วันครบกำหนดสัญญา 3 ปี</label>
+              <input type="date" id="setRefinanceDate" class="input num" />
+            </div>
+          </div>
+
+          <div class="sub-panel-teal grid-form-2">
+            <div>
+              <label class="field-label" for="setOpeningDate" style="color: var(--teal-900);">วันที่ยอดยกมาตั้งต้น</label>
+              <input type="date" id="setOpeningDate" class="input num" />
+            </div>
+            <div>
+              <label class="field-label" for="setOpeningBalance" style="color: var(--teal-900);">ยอดเงินต้นยกมาตั้งต้น (บ.)</label>
+              <input type="number" id="setOpeningBalance" class="input num" step="0.01" />
+            </div>
+          </div>
+
+          <div class="grid-form-3">
+            <div>
+              <label class="field-label" for="setNormalPayment">ค่างวดปกติ (บ.)</label>
+              <input type="number" id="setNormalPayment" class="input num" step="100" />
+            </div>
+            <div>
+              <label class="field-label" for="setFixedRate">ดอกเบี้ย 3 ปีแรก (%)</label>
+              <input type="number" id="setFixedRate" class="input num" step="0.01" />
+            </div>
+            <div>
+              <label class="field-label" for="setFloatRate">ดอกเบี้ยปีที่ 4+ (%)</label>
+              <input type="number" id="setFloatRate" class="input num" step="0.05" />
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" for="setDueDay">วันครบกำหนดตัดรอบประจำเดือน (1–31; ใส่ 31 = วันสิ้นเดือน)</label>
+            <input type="number" id="setDueDay" class="input num" min="1" max="31" />
+          </div>
+
+          <button id="saveSettingsBtn" class="btn btn-primary btn-block" style="margin-top: 4px;">บันทึกการตั้งค่าสัญญา</button>
+        </div>
+
+        <!-- Firebase Status & Local Backup -->
+        <div class="stack">
+          <!-- Firebase Tools -->
+          <div class="card stack-sm" style="gap: 13px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+              <div>
+                <h2 class="card-title">การเชื่อมต่อ Firebase Realtime DB</h2>
+                <p class="card-subtitle">รองรับทั้งโหมด Realtime SDK และ REST API อัตโนมัติ (ใช้งานได้แม้เปิดจาก file://)</p>
+              </div>
+              <span id="fbModeBadge" class="badge badge-amber">กำลังตรวจสอบ...</span>
+            </div>
+
+            <div class="sub-panel stack-sm" style="gap: 7px; font-size: 12.5px;">
+              <div>
+                <span class="text-muted font-head">Database URL:</span>
+                <div class="mono text-teal" id="fbUrlDisplay"></div>
+              </div>
+              <div style="display: flex; justify-content: space-between; gap: 8px;">
+                <span class="text-muted font-head">DB Path:</span>
+                <span class="mono text-main" id="fbPathDisplay"></span>
+              </div>
+              <div style="display: flex; justify-content: space-between; gap: 8px;">
+                <span class="text-muted font-head">โหมดการเชื่อมต่อปัจจุบัน:</span>
+                <strong class="font-head text-main" id="fbConnModeText">-</strong>
+              </div>
+              <div style="display: flex; justify-content: space-between; gap: 8px;">
+                <span class="text-muted font-head">ซิงก์ข้อมูลล่าสุด:</span>
+                <strong class="num text-main" id="fbLastSyncText">-</strong>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button id="fbTestBtn" class="btn btn-blue" style="flex: 1;">ทดสอบอ่าน/เขียน (Test Read/Write)</button>
+            </div>
+            <div class="btn-row">
+              <button id="fbPullBtn" class="btn btn-soft-teal" style="flex: 1;">ดึงข้อมูลจาก Firebase</button>
+              <button id="fbPushBtn" class="btn btn-ghost" style="flex: 1;">ซิงก์ขึ้น Firebase ตอนนี้</button>
+            </div>
+
+            <div id="fbTestResultBox" class="hidden" style="border-radius: 10px; padding: 11px 13px; font-size: 12.5px; line-height: 1.55;"></div>
+          </div>
+
+          <!-- Local Backup & Reset -->
+          <div class="card stack-sm" style="gap: 12px;">
+            <h3 class="card-title" style="font-size: 15.5px;">สำรองข้อมูลและกู้คืน (JSON)</h3>
+            <p class="card-subtitle">ข้อมูลทุกอย่างถูกเก็บสำรองในเครื่อง (localStorage) ตลอดเวลา และสามารถส่งออกเป็นไฟล์เก็บไว้ได้</p>
+            <div class="btn-row">
+              <button id="exportJsonBtn" class="btn btn-ghost" style="flex: 1;">ส่งออกไฟล์สำรอง (.json)</button>
+              <label class="btn btn-ghost" style="flex: 1; margin: 0;">
+                นำเข้าไฟล์สำรอง (.json)
+                <input type="file" id="importJsonInput" accept=".json" class="hidden" />
+              </label>
+            </div>
+            <div style="padding-top: 10px; border-top: 1px solid var(--bg-muted); display: flex; justify-content: flex-end;">
+              <button id="resetDefaultBtn" class="btn btn-sm" style="background: var(--rose-50); color: var(--rose-700); border-color: var(--rose-200);">
+                รีเซ็ตข้อมูลกลับเป็นค่าเริ่มต้น
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MOBILE BOTTOM NAV ==================== -->
+  <nav class="mobile-nav" aria-label="เมนูมือถือ">
+    <div class="mobile-nav-grid">
+      <button class="nav-btn-mobile active" data-tab="dashboard">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span>ภาพรวม</span>
+      </button>
+      <button class="nav-btn-mobile" data-tab="simulator">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span>จำลองโปะ</span>
+      </button>
+      <button class="nav-btn-mobile" data-tab="payments">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span>บันทึกจ่าย</span>
+      </button>
+      <button class="nav-btn-mobile" data-tab="refinance">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+        <span>รีไฟแนนซ์</span>
+      </button>
+      <button class="nav-btn-mobile" data-tab="settings">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span>ตั้งค่า</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== CUSTOM CONFIRM MODAL (NO alert/confirm) ==================== -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box stack-sm" style="gap: 14px;">
+      <h3 class="card-title" id="modalTitle">ยืนยันการทำรายการ</h3>
+      <p style="font-size: 14px; color: var(--text-secondary);" id="modalMessage">คุณต้องการดำเนินการต่อหรือไม่?</p>
+      <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px;">
+        <button id="modalCancelBtn" class="btn btn-ghost btn-sm" style="padding: 8px 14px;">ยกเลิก</button>
+        <button id="modalConfirmBtn" class="btn btn-danger btn-sm" style="padding: 8px 16px;">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toastContainer" class="toast-stack"></div>
+
+  <!-- ==================== MAIN APPLICATION SCRIPT (CLASSIC JS) ==================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. FIREBASE REALTIME DATABASE CONFIGURATION
+      // =========================================================================
+      const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyAmAmceLCl40QTnWe3Prso-psMN6jNnY-U",
+        authDomain: "supertest02-689bd.firebaseapp.com",
+        databaseURL: "https://supertest02-689bd-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "supertest02-689bd",
+        storageBucket: "supertest02-689bd.firebasestorage.app",
+        messagingSenderId: "941347468855",
+        appId: "1:941347468855:web:b19101cd3237d1896bb1b2",
+        measurementId: "G-JP0SP2T4KG"
+      };
+      const DB_PATH = "homeLoanTracker/myLoan";
+      const LS_KEY = "homeloan_pro_state_v2";
+
+      // =========================================================================
+      // 2. PRE-FILLED REAL LOAN DEFAULTS & RUNTIME STATE
+      // =========================================================================
+      function createDefaultState() {
+        return {
+          settings: {
+            accountName: "สินเชื่อเพื่อที่อยู่อาศัย (8631xxxx0712)",
+            originalLoanAmount: 4356000,
+            loanStartDate: "2025-10-17",
+            refinanceDate: "2028-10-17",
+            loanTermYears: 30,
+            normalPayment: 21900,
+            fixedRate: 2.99,
+            floatRate: 5.50,
+            openingBalance: 4186179.48,
+            openingDate: "2026-11-27",
+            dueDay: 31,
+            priorTaxInterestByYear: { "2026": 0 }
+          },
+          payments: [],
+          updatedAt: "2026-11-27T00:00:00.000Z"
+        };
+      }
+
+      let state = createDefaultState();
+      let computedHistory = [];
+      let selectedTaxYear = String(new Date().getFullYear());
+
+      // Connection state: 'connecting' | 'sdk' | 'rest' | 'offline'
+      let connectionMode = "connecting";
+      let rtdb = null;
+      let loanRef = null;
+      let sdkTimeoutId = null;
+      let restPollIntervalId = null;
+      let lastSyncTime = "-";
+      let isAdoptingRemote = false;
+
+      // Modal callback
+      let modalCallback = null;
+
+      // =========================================================================
+      // 3. TIMEZONE-SAFE DATE & THAI BE FORMATTERS + FINANCIAL MATH
+      // =========================================================================
+      const THAI_MONTHS_SHORT = [
+        "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
+        "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."
+      ];
+
+      function round2(n) {
+        return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+      }
+
+      function fmtMoney(n, digits) {
+        const d = typeof digits === "number" ? digits : 2;
+        const val = Number(n);
+        if (!isFinite(val)) return "0.00";
+        return val.toLocaleString("th-TH", {
+          minimumFractionDigits: d,
+          maximumFractionDigits: d
+        });
+      }
+
+      function getTodayLocalISO() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      // Strictly parse YYYY-MM-DD in UTC midnight to eliminate ±1 day timezone drift
+      function parseUTC(iso) {
+        if (!iso || typeof iso !== "string") return parseUTC(getTodayLocalISO());
+        const parts = iso.split("-").map(Number);
+        if (parts.length !== 3 || parts.some(isNaN)) return parseUTC(getTodayLocalISO());
+        return Date.UTC(parts[0], parts[1] - 1, parts[2]);
+      }
+
+      function utcToISO(ms) {
+        const d = new Date(ms);
+        const y = d.getUTCFullYear();
+        const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+        const day = String(d.getUTCDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+
+      function diffDaysUTC(startIso, endIso) {
+        return Math.round((parseUTC(endIso) - parseUTC(startIso)) / 86400000);
+      }
+
+      function addMonthsUTC(iso, monthsDelta) {
+        const d = new Date(parseUTC(iso));
+        const origDay = d.getUTCDate();
+        const targetMonth = d.getUTCMonth() + monthsDelta;
+        const temp = new Date(Date.UTC(d.getUTCFullYear(), targetMonth, 1));
+        const maxDay = new Date(Date.UTC(temp.getUTCFullYear(), temp.getUTCMonth() + 1, 0)).getUTCDate();
+        temp.setUTCDate(Math.min(origDay, maxDay));
+        return utcToISO(temp.getTime());
+      }
+
+      function formatThaiDate(iso) {
+        if (!iso) return "-";
+        const d = new Date(parseUTC(iso));
+        return `${d.getUTCDate()} ${THAI_MONTHS_SHORT[d.getUTCMonth()]} ${d.getUTCFullYear() + 543}`;
+      }
+
+      function formatThaiMonthYearFromUTC(ms) {
+        const d = new Date(ms);
+        return `${THAI_MONTHS_SHORT[d.getUTCMonth()]} ${d.getUTCFullYear() + 543}`;
+      }
+
+      function formatYearsMonths(totalMonths) {
+        const mTotal = Math.max(0, Math.round(totalMonths));
+        const y = Math.floor(mTotal / 12);
+        const m = mTotal % 12;
+        if (y === 0) return `${m} เดือน`;
+        if (m === 0) return `${y} ปี`;
+        return `${y} ปี ${m} เดือน`;
+      }
+
+      function isLeapYear(year) {
+        return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
+      }
+
+      function daysInYear(year) {
+        return isLeapYear(year) ? 366 : 365;
+      }
+
+      function getDailyInterest(principal, annualRatePct, year) {
+        const bal = Math.max(0, Number(principal) || 0);
+        const rate = Math.max(0, Number(annualRatePct) || 0);
+        const yr = year || new Date().getFullYear();
+        return (bal * (rate / 100)) / daysInYear(yr);
+      }
+
+      /**
+       * Leap-year-aware exact interest calculation across calendar year boundaries.
+       * Example: 2027 uses /365, 2028 (leap year, พ.ศ. 2571) uses /366.
+       */
+      function calculateExactPeriodInterest(principal, annualRatePct, startIso, endIso) {
+        const bal = Math.max(0, Number(principal) || 0);
+        const rate = Math.max(0, Number(annualRatePct) || 0);
+        const totalDays = diffDaysUTC(startIso, endIso);
+        if (totalDays <= 0 || bal <= 0 || rate <= 0) {
+          return { days: Math.max(0, totalDays), interest: 0, rawInterest: 0 };
+        }
+
+        const startMs = parseUTC(startIso);
+        const endMs = parseUTC(endIso);
+        const startYear = new Date(startMs).getUTCFullYear();
+        const endYear = new Date(endMs).getUTCFullYear();
+
+        let rawInterest = 0;
+        for (let y = startYear; y <= endYear; y++) {
+          const yrStart = Date.UTC(y, 0, 1);
+          const yrEnd = Date.UTC(y + 1, 0, 1);
+          const segStart = Math.max(startMs, yrStart);
+          const segEnd = Math.min(endMs, yrEnd);
+          if (segEnd > segStart) {
+            const segDays = Math.round((segEnd - segStart) / 86400000);
+            rawInterest += bal * (rate / 100) * (segDays / daysInYear(y));
+          }
+        }
+        return {
+          days: totalDays,
+          rawInterest: rawInterest,
+          interest: round2(rawInterest)
+        };
+      }
+
+      // =========================================================================
+      // 4. STATE NORMALIZATION & CHRONOLOGICAL PAYMENT CHAINING
+      // =========================================================================
+      function normalizePayments(raw) {
+        if (!raw) return [];
+        const arr = Array.isArray(raw) ? raw : (typeof raw === "object" ? Object.values(raw) : []);
+        return arr.filter(Boolean).map(function (p, idx) {
+          const isManual = Boolean(p.isManual || (p.customInterest !== null && p.customInterest !== undefined));
+          const manualInt = p.manualInterest !== undefined && p.manualInterest !== null
+            ? Number(p.manualInterest)
+            : (p.customInterest !== undefined && p.customInterest !== null ? Number(p.customInterest) : null);
+          const manualPrin = p.manualPrincipal !== undefined && p.manualPrincipal !== null
+            ? Number(p.manualPrincipal)
+            : null;
+          return {
+            id: p.id || ("pay_" + idx + "_" + Date.now()),
+            date: p.date || getTodayLocalISO(),
+            amount: Number(p.amount) || 0,
+            rate: Number(p.rate) || state.settings.fixedRate || 2.99,
+            note: p.note || "",
+            isManual: isManual,
+            manualInterest: manualInt,
+            manualPrincipal: manualPrin,
+            createdAt: p.createdAt || "2026-11-27T00:00:00.000Z"
+          };
+        });
+      }
+
+      // Gracefully normalize both v2 schema and any legacy keys stored in Firebase
+      function normalizeState(raw) {
+        const def = createDefaultState();
+        if (!raw || typeof raw !== "object") return def;
+        const rs = raw.settings || {};
+        const mergedSettings = {
+          accountName: rs.accountName || def.settings.accountName,
+          originalLoanAmount: Number(rs.originalLoanAmount ?? rs.originalLoan ?? def.settings.originalLoanAmount),
+          loanStartDate: rs.loanStartDate || rs.startDate || def.settings.loanStartDate,
+          refinanceDate: rs.refinanceDate || (rs.startDate ? addMonthsUTC(rs.startDate, 36) : def.settings.refinanceDate),
+          loanTermYears: Number(rs.loanTermYears ?? def.settings.loanTermYears),
+          normalPayment: Number(rs.normalPayment ?? rs.regularPayment ?? def.settings.normalPayment),
+          fixedRate: Number(rs.fixedRate ?? def.settings.fixedRate),
+          floatRate: Number(rs.floatRate ?? rs.floatingRate ?? def.settings.floatRate),
+          openingBalance: Number(rs.openingBalance ?? rs.checkpointBalance ?? def.settings.openingBalance),
+          openingDate: rs.openingDate || rs.checkpointDate || def.settings.openingDate,
+          dueDay: Number(rs.dueDay ?? def.settings.dueDay),
+          priorTaxInterestByYear: Object.assign(
+            {},
+            def.settings.priorTaxInterestByYear,
+            rs.priorTaxInterestByYear || rs.priorYearInterest || {}
+          )
+        };
+        return {
+          settings: mergedSettings,
+          payments: normalizePayments(raw.payments),
+          updatedAt: raw.updatedAt || new Date().toISOString()
+        };
+      }
+
+      /**
+       * Re-chain all payments chronologically from openingBalance/openingDate.
+       * Supports 0-day same-day prepayments and preserves manual bank-slip overrides.
+       */
+      function recalculateHistory() {
+        const s = state.settings;
+        const sorted = state.payments.slice().sort(function (a, b) {
+          if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+          return (a.createdAt || "").localeCompare(b.createdAt || "");
+        });
+
+        let runningBal = Number(s.openingBalance) || 0;
+        let prevDate = s.openingDate;
+        const result = [];
+
+        for (let i = 0; i < sorted.length; i++) {
+          const p = sorted[i];
+          const calc = calculateExactPeriodInterest(runningBal, p.rate, prevDate, p.date);
+          let interestPaid = calc.interest;
+          let principalPaid = 0;
+
+          if (p.isManual) {
+            interestPaid = p.manualInterest !== null && isFinite(p.manualInterest) ? round2(p.manualInterest) : calc.interest;
+            if (p.manualPrincipal !== null && isFinite(p.manualPrincipal)) {
+              principalPaid = round2(p.manualPrincipal);
+            } else {
+              principalPaid = round2(Math.max(0, p.amount - interestPaid));
+            }
+            principalPaid = Math.min(runningBal, Math.max(0, principalPaid));
+          } else {
+            interestPaid = calc.interest;
+            principalPaid = Math.min(runningBal, Math.max(0, round2(p.amount - interestPaid)));
+          }
+
+          const balanceAfter = Math.max(0, round2(runningBal - principalPaid));
+          result.push(Object.assign({}, p, {
+            days: calc.days,
+            balanceBefore: runningBal,
+            interestPaid: interestPaid,
+            principalPaid: principalPaid,
+            balanceAfter: balanceAfter
+          }));
+
+          runningBal = balanceAfter;
+          prevDate = p.date;
+        }
+
+        computedHistory = result;
+      }
+
+      function getLatestStatus() {
+        const s = state.settings;
+        if (computedHistory.length === 0) {
+          return {
+            latestBalance: Number(s.openingBalance) || 0,
+            latestDate: s.openingDate,
+            latestRate: Number(s.fixedRate) || 2.99,
+            latestPaymentAmount: round2((Number(s.normalPayment) || 21900) * 1.1)
+          };
+        }
+        const last = computedHistory[computedHistory.length - 1];
+        return {
+          latestBalance: last.balanceAfter,
+          latestDate: last.date,
+          latestRate: last.rate,
+          latestPaymentAmount: last.amount
+        };
+      }
+
+      // =========================================================================
+      // 5. LOCAL STORAGE & DUAL-MODE FIREBASE (COMPAT SDK + REST API FALLBACK)
+      // =========================================================================
+      function saveLocal() {
+        try {
+          localStorage.setItem(LS_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error("localStorage save error:", err);
+        }
+      }
+
+      function loadLocal() {
+        try {
+          const raw = localStorage.getItem(LS_KEY);
+          if (raw) {
+            state = normalizeState(JSON.parse(raw));
+            return;
+          }
+          // Try reading v1 localStorage if user previously tested v1
+          const legacyRaw = localStorage.getItem("homeloan_pro_data_v1");
+          if (legacyRaw) {
+            state = normalizeState(JSON.parse(legacyRaw));
+            saveLocal();
+          }
+        } catch (err) {
+          console.error("localStorage load error:", err);
+          state = createDefaultState();
+        }
+      }
+
+      function formatNowTime() {
+        return new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      }
+
+      function updateConnectionUI(mode) {
+        connectionMode = mode;
+        const pill = document.getElementById("statusBadgeBtn");
+        const txtD = document.getElementById("statusTextDesktop");
+        const txtM = document.getElementById("statusTextMobile");
+        const setBadge = document.getElementById("fbModeBadge");
+        const setModeText = document.getElementById("fbConnModeText");
+        const setSyncText = document.getElementById("fbLastSyncText");
+
+        if (mode === "sdk") {
+          pill.className = "status-pill connected";
+          txtD.textContent = "เชื่อมต่อ Firebase แล้ว (Realtime)";
+          txtM.textContent = "Realtime";
+          setBadge.className = "badge badge-teal";
+          setBadge.textContent = "Realtime SDK (Online)";
+          setModeText.textContent = "Firebase Realtime SDK (WebSocket)";
+        } else if (mode === "rest") {
+          pill.className = "status-pill connected";
+          txtD.textContent = "เชื่อมต่อ Firebase แล้ว (REST)";
+          txtM.textContent = "REST";
+          setBadge.className = "badge badge-teal";
+          setBadge.textContent = "REST API (Online)";
+          setModeText.textContent = "Firebase REST API (fetch / Auto-Fallback)";
+        } else if (mode === "connecting") {
+          pill.className = "status-pill offline";
+          txtD.textContent = "กำลังเชื่อมต่อ Firebase...";
+          txtM.textContent = "Sync...";
+          setBadge.className = "badge badge-amber";
+          setBadge.textContent = "กำลังเชื่อมต่อ...";
+          setModeText.textContent = "กำลังทดสอบการเชื่อมต่อ...";
+        } else {
+          pill.className = "status-pill offline";
+          txtD.textContent = "โหมดออฟไลน์ (เก็บในเครื่อง)";
+          txtM.textContent = "Offline";
+          setBadge.className = "badge badge-amber";
+          setBadge.textContent = "โหมดออฟไลน์";
+          setModeText.textContent = "โหมดออฟไลน์ (localStorage)";
+        }
+
+        if (setSyncText) setSyncText.textContent = lastSyncTime;
+      }
+
+      function restEndpoint(subPath) {
+        const base = FIREBASE_CONFIG.databaseURL.replace(/\/$/, "");
+        return `${base}/${subPath || DB_PATH}.json`;
+      }
+
+      // Adopt remote data safely (NEVER overwrite remote unless remote is null/undefined)
+      function applyRemoteSnapshot(remoteData, onEmptyPushFn) {
+        lastSyncTime = formatNowTime();
+        if (remoteData === null || remoteData === undefined) {
+          // Remote DB is empty -> initialize remote with current local state
+          if (typeof onEmptyPushFn === "function") onEmptyPushFn();
+          return;
+        }
+        const normalized = normalizeState(remoteData);
+        if (normalized.updatedAt !== state.updatedAt || JSON.stringify(normalized.payments) !== JSON.stringify(state.payments)) {
+          isAdoptingRemote = true;
+          state = normalized;
+          saveLocal();
+          renderAll();
+          isAdoptingRemote = false;
+        }
+      }
+
+      async function restFetchState(silent) {
+        try {
+          const res = await fetch(restEndpoint(), { method: "GET", cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          updateConnectionUI("rest");
+          applyRemoteSnapshot(data, function () {
+            restSaveState(state, true);
+          });
+          if (!silent) showToast("ดึงข้อมูลจาก Firebase (REST) เรียบร้อย", "success");
+          return true;
+        } catch (err) {
+          console.warn("Firebase REST GET failed:", err);
+          if (connectionMode !== "sdk") updateConnectionUI("offline");
+          if (!silent) showToast("ไม่สามารถเชื่อมต่อ Firebase ได้ (ใช้งานแบบออฟไลน์)", "warning");
+          return false;
+        }
+      }
+
+      async function restSaveState(payload, silent) {
+        try {
+          const res = await fetch(restEndpoint(), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          lastSyncTime = formatNowTime();
+          if (connectionMode !== "sdk") updateConnectionUI("rest");
+          else updateConnectionUI("sdk");
+          if (!silent) showToast("ซิงก์ข้อมูลขึ้น Firebase เรียบร้อย", "success");
+          return true;
+        } catch (err) {
+          console.warn("Firebase REST PUT failed:", err);
+          if (connectionMode !== "sdk") updateConnectionUI("offline");
+          if (!silent) showToast("บันทึกในเครื่องแล้ว (แต่ยังซิงก์ขึ้น Cloud ไม่ได้)", "warning");
+          return false;
+        }
+      }
+
+      function startRestFallback() {
+        if (connectionMode === "sdk") return;
+        // Detach SDK listeners cleanly if initialized
+        try {
+          if (loanRef) loanRef.off();
+          if (rtdb) rtdb.ref(".info/connected").off();
+        } catch (_) {}
+
+        restFetchState(true);
+        if (!restPollIntervalId) {
+          restPollIntervalId = setInterval(function () {
+            if (connectionMode === "rest" || connectionMode === "offline") {
+              restFetchState(true);
+            }
+          }, 30000);
+        }
+      }
+
+      function initFirebaseDualMode() {
+        updateConnectionUI("connecting");
+
+        // If Firebase script failed to load (offline or blocked), switch straight to REST check
+        if (typeof firebase === "undefined" || !firebase.database) {
+          startRestFallback();
+          return;
+        }
+
+        try {
+          if (!firebase.apps.length) {
+            firebase.initializeApp(FIREBASE_CONFIG);
+          }
+          rtdb = firebase.database();
+          loanRef = rtdb.ref(DB_PATH);
+
+          let sdkResolved = false;
+          // 4-second connection timeout -> auto fallback to REST API
+          sdkTimeoutId = setTimeout(function () {
+            if (!sdkResolved) {
+              console.info("Firebase SDK 4s timeout reached -> Switching to REST API fallback");
+              startRestFallback();
+            }
+          }, 4000);
+
+          rtdb.ref(".info/connected").on("value", function (snap) {
+            if (snap.val() === true) {
+              sdkResolved = true;
+              if (sdkTimeoutId) { clearTimeout(sdkTimeoutId); sdkTimeoutId = null; }
+              if (restPollIntervalId) { clearInterval(restPollIntervalId); restPollIntervalId = null; }
+              lastSyncTime = formatNowTime();
+              updateConnectionUI("sdk");
+            } else if (sdkResolved) {
+              updateConnectionUI("offline");
+            }
+          });
+
+          loanRef.on("value", function (snapshot) {
+            sdkResolved = true;
+            if (sdkTimeoutId) { clearTimeout(sdkTimeoutId); sdkTimeoutId = null; }
+            updateConnectionUI("sdk");
+            applyRemoteSnapshot(snapshot.val(), function () {
+              loanRef.set(state).catch(function () { restSaveState(state, true); });
+            });
+          }, function (err) {
+            console.warn("Firebase SDK listener error -> Switching to REST:", err);
+            startRestFallback();
+          });
+        } catch (err) {
+          console.warn("Firebase SDK init error -> Switching to REST:", err);
+          startRestFallback();
+        }
+      }
+
+      async function persistData(toastMsg) {
+        state.updatedAt = new Date().toISOString();
+        saveLocal();
+        if (toastMsg) showToast(toastMsg, "success");
+
+        if (isAdoptingRemote) return;
+
+        if (connectionMode === "sdk" && loanRef) {
+          try {
+            await loanRef.set(state);
+            lastSyncTime = formatNowTime();
+            updateConnectionUI("sdk");
+            return;
+          } catch (err) {
+            console.warn("SDK set failed, trying REST PUT:", err);
+          }
+        }
+        await restSaveState(state, true);
+      }
+
+      // =========================================================================
+      // 6. UI HELPERS (TOAST & CUSTOM MODAL - NEVER alert/confirm)
+      // =========================================================================
+      function showToast(message, type) {
+        const container = document.getElementById("toastContainer");
+        const el = document.createElement("div");
+        el.className = "toast toast-" + (type || "info");
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(function () {
+          el.style.opacity = "0";
+          el.style.transition = "opacity 0.25s";
+          setTimeout(function () { el.remove(); }, 260);
+        }, 3200);
+      }
+
+      function showConfirmModal(title, message, onConfirm, confirmLabel) {
+        document.getElementById("modalTitle").textContent = title;
+        document.getElementById("modalMessage").textContent = message;
+        document.getElementById("modalConfirmBtn").textContent = confirmLabel || "ยืนยัน";
+        modalCallback = onConfirm;
+        document.getElementById("confirmModal").classList.add("open");
+      }
+
+      function closeConfirmModal() {
+        document.getElementById("confirmModal").classList.remove("open");
+        modalCallback = null;
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, function (m) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
+        });
+      }
+
+      // =========================================================================
+      // 7. TAB 1: DASHBOARD RENDERER
+      // =========================================================================
+      function renderDashboard() {
+        const s = state.settings;
+        const latest = getLatestStatus();
+        const todayIso = getTodayLocalISO();
+        const todayYear = Number(todayIso.slice(0, 4));
+
+        document.getElementById("headerAccountName").textContent = s.accountName;
+
+        // KPI 1: Balance & Paid Off
+        const origLoan = Number(s.originalLoanAmount) || 0;
+        const paidPrincipalTotal = Math.max(0, round2(origLoan - latest.latestBalance));
+        const progressPct = origLoan > 0 ? Math.min(100, (paidPrincipalTotal / origLoan) * 100) : 0;
+
+        document.getElementById("kpiBalance").textContent = fmtMoney(latest.latestBalance);
+        document.getElementById("kpiProgressBadge").textContent = progressPct.toFixed(2) + "%";
+        document.getElementById("kpiPaidPrincipal").textContent = "-" + fmtMoney(paidPrincipalTotal) + " บ.";
+
+        // KPI 2: Daily Interest Today (Leap-year aware)
+        const activeRate = latest.latestRate || s.fixedRate;
+        const dailyNow = getDailyInterest(latest.latestBalance, activeRate, todayYear);
+        const startYear = Number((s.loanStartDate || "2025-10-17").slice(0, 4));
+        const dailyDay1 = getDailyInterest(origLoan, s.fixedRate, startYear);
+        const dailySaved = Math.max(0, dailyDay1 - dailyNow);
+
+        document.getElementById("kpiRateBadge").textContent = activeRate.toFixed(2) + "%";
+        document.getElementById("kpiDailyInterest").textContent = fmtMoney(dailyNow);
+        document.getElementById("kpiDay1InterestLabel").textContent = "วันแรก " + fmtMoney(dailyDay1) + " บ./วัน";
+        document.getElementById("kpiDailySaved").textContent = "ลด " + fmtMoney(dailySaved) + "/วัน";
+
+        // KPI 3: Accrued Interest Since Last Payment
+        const accrued = calculateExactPeriodInterest(latest.latestBalance, activeRate, latest.latestDate, todayIso);
+        document.getElementById("kpiDaysSinceBadge").textContent = accrued.days + " วัน";
+        document.getElementById("kpiAccruedInterest").textContent = fmtMoney(accrued.interest);
+        document.getElementById("kpiLastPayDate").textContent = formatThaiDate(latest.latestDate);
+        document.getElementById("kpiAccruedNote").textContent = (accrued.days === 0 && todayIso === latest.latestDate)
+          ? "เพิ่งชำระวันนี้ (ดอกเริ่มเดินพรุ่งนี้)"
+          : "นับจากงวดล่าสุด";
+
+        // KPI 4: Refinance 3-Year Countdown
+        const refiIso = s.refinanceDate || addMonthsUTC(s.loanStartDate, 36);
+        const daysToRefi = diffDaysUTC(todayIso, refiIso);
+        document.getElementById("kpiRefiDate").textContent = formatThaiDate(refiIso);
+        if (daysToRefi > 0) {
+          const approxMonths = Math.floor(daysToRefi / 30.4375);
+          const y = Math.floor(approxMonths / 12);
+          const m = approxMonths % 12;
+          document.getElementById("kpiRefiCountdown").textContent = y > 0 ? `อีก ${y} ปี ${m} เดือน` : `อีก ${m} เดือน`;
+          document.getElementById("kpiRefiDaysBadge").textContent = daysToRefi.toLocaleString("th-TH") + " วัน";
+        } else {
+          document.getElementById("kpiRefiCountdown").textContent = "ครบ 3 ปีแล้ว!";
+          document.getElementById("kpiRefiDaysBadge").textContent = "พร้อมรีไฟแนนซ์";
+        }
+
+        // Progress Card
+        document.getElementById("progOrigLoan").textContent = fmtMoney(origLoan);
+        document.getElementById("progStartDate").textContent = formatThaiDate(s.loanStartDate);
+        document.getElementById("progPercentText").textContent = progressPct.toFixed(2) + "%";
+        document.getElementById("progBarFill").style.width = Math.max(1.5, progressPct) + "%";
+        document.getElementById("progPaidAmt").textContent = fmtMoney(paidPrincipalTotal) + " บ.";
+        document.getElementById("progRemainAmt").textContent = fmtMoney(latest.latestBalance) + " บ.";
+        document.getElementById("progLoggedCount").textContent = computedHistory.length + " งวด";
+
+        // Tax Deduction Card
+        renderTaxCard(todayYear);
+
+        // Dark Emerald Formula & 30-Day Forecast Banner
+        const yrDays = daysInYear(todayYear);
+        document.getElementById("dashboardFormulaLive").innerHTML =
+          `(${fmtMoney(latest.latestBalance)} × ${activeRate.toFixed(2)}%) ÷ ${yrDays} วัน = <span style="color:#6ee7b7;font-weight:700;">${fmtMoney(dailyNow)} บาท/วัน</span>`;
+        document.getElementById("dashPer100kDaily").textContent = fmtMoney((100000 * (activeRate / 100)) / yrDays);
+        document.getElementById("dashPer100kYearly").textContent = fmtMoney(100000 * (activeRate / 100), 0);
+
+        const next30Int = round2(dailyNow * 30);
+        const normalPay = Number(s.normalPayment) || 21900;
+        const plus10Pay = round2(normalPay * 1.1);
+        document.getElementById("dashNext30Int").textContent = fmtMoney(next30Int);
+        document.getElementById("dashForecastNormalPay").textContent = fmtMoney(normalPay, 0);
+        document.getElementById("dashForecastNormalPrin").textContent = fmtMoney(Math.max(0, round2(normalPay - next30Int)));
+        document.getElementById("dashForecastPlus10Pay").textContent = fmtMoney(plus10Pay, 0);
+        document.getElementById("dashForecastPlus10Prin").textContent = fmtMoney(Math.max(0, round2(plus10Pay - next30Int)));
+
+        // Smart Alerts
+        renderSmartAlerts(todayIso, latest, refiIso, daysToRefi);
+      }
+
+      function renderTaxCard(todayYear) {
+        const s = state.settings;
+        const yearSet = new Set([todayYear, todayYear - 1, todayYear + 1]);
+        computedHistory.forEach(function (p) {
+          yearSet.add(Number(p.date.slice(0, 4)));
+        });
+        Object.keys(s.priorTaxInterestByYear || {}).forEach(function (y) {
+          if (!isNaN(Number(y))) yearSet.add(Number(y));
+        });
+
+        const sortedYears = Array.from(yearSet).sort(function (a, b) { return b - a; });
+        const sel = document.getElementById("taxYearSelect");
+        if (!sortedYears.includes(Number(selectedTaxYear))) {
+          selectedTaxYear = String(todayYear);
+        }
+
+        sel.innerHTML = sortedYears.map(function (y) {
+          return `<option value="${y}" ${String(y) === selectedTaxYear ? "selected" : ""}>ปี ${y + 543}</option>`;
+        }).join("");
+
+        const priorMap = s.priorTaxInterestByYear || {};
+        const priorInt = Number(priorMap[selectedTaxYear] || 0);
+        const loggedInt = computedHistory
+          .filter(function (p) { return p.date.slice(0, 4) === selectedTaxYear; })
+          .reduce(function (sum, p) { return sum + p.interestPaid; }, 0);
+        const totalInt = round2(priorInt + loggedInt);
+        const pct = Math.min(100, (totalInt / 100000) * 100);
+
+        document.getElementById("taxTotalInterest").textContent = fmtMoney(totalInt) + " บ.";
+        document.getElementById("taxProgressBar").style.width = pct + "%";
+        document.getElementById("taxPctUsed").textContent = `ใช้สิทธิ์แล้ว ${pct.toFixed(1)}%`;
+
+        const priorInput = document.getElementById("priorTaxInterestInput");
+        if (document.activeElement !== priorInput) {
+          priorInput.value = priorInt > 0 ? priorInt : "";
+        }
+      }
+
+      function renderSmartAlerts(todayIso, latest, refiIso, daysToRefi) {
+        const s = state.settings;
+        const container = document.getElementById("alertContainer");
+        const alerts = [];
+
+        // Compute next monthly due date
+        const todayD = new Date(parseUTC(todayIso));
+        let dueY = todayD.getUTCFullYear();
+        let dueM = todayD.getUTCMonth();
+
+        function makeDueUTC(y, m) {
+          const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+          const day = Math.min(Number(s.dueDay) || 31, lastDay);
+          return Date.UTC(y, m, day);
+        }
+
+        let nextDueMs = makeDueUTC(dueY, dueM);
+        const lastPayD = new Date(parseUTC(latest.latestDate));
+        const alreadyPaidThisMonth = (lastPayD.getUTCFullYear() === dueY && lastPayD.getUTCMonth() === dueM && lastPayD.getUTCDate() >= 20);
+        if (alreadyPaidThisMonth || diffDaysUTC(todayIso, utcToISO(nextDueMs)) < 0) {
+          dueM += 1;
+          if (dueM > 11) { dueM = 0; dueY += 1; }
+          nextDueMs = makeDueUTC(dueY, dueM);
+        }
+
+        const nextDueIso = utcToISO(nextDueMs);
+        const daysUntilDue = diffDaysUTC(todayIso, nextDueIso);
+        const dow = new Date(nextDueMs).getUTCDay(); // 0=Sun, 6=Sat
+        const isWeekend = (dow === 0 || dow === 6);
+        const dayName = dow === 6 ? "วันเสาร์" : "วันอาทิตย์";
+
+        if (isWeekend) {
+          alerts.push({
+            tone: "amber",
+            title: `งวดถัดไป ${formatThaiDate(nextDueIso)} (อีก ${daysUntilDue} วัน) ตรงกับ${dayName}`,
+            desc: `หากรอหักอัตโนมัติ ระบบธนาคารจะเลื่อนไปวันจันทร์ทำให้ดอกเบี้ยเดินเพิ่มอีก ${dow === 6 ? 2 : 1} วัน แนะนำโอนจ่ายเองล่วงหน้า 1–2 วันทำการเพื่อประหยัดดอกเบี้ยครับ`
+          });
+        } else if (daysUntilDue <= 5) {
+          alerts.push({
+            tone: "blue",
+            title: `ใกล้ถึงวันชำระงวดถัดไปในอีก ${daysUntilDue} วัน (${formatThaiDate(nextDueIso)})`,
+            desc: `เตรียมยอดโอน ${fmtMoney(latest.latestPaymentAmount)} บาท แล้วอย่าลืมกลับมาบันทึกยอดในแท็บ "บันทึกจ่ายจริง"`
+          });
+        } else {
+          alerts.push({
+            tone: "teal",
+            title: `รอบจ่ายงวดถัดไปวันที่ ${formatThaiDate(nextDueIso)} (อีก ${daysUntilDue} วัน)`,
+            desc: `สถานะปกติ — งวดล่าสุดชำระเมื่อ ${formatThaiDate(latest.latestDate)} ยอดคงเหลือ ${fmtMoney(latest.latestBalance)} บาท`
+          });
+        }
+
+        // Refinance 3-year radar
+        if (daysToRefi <= 0) {
+          alerts.push({
+            tone: "rose",
+            title: `ครบกำหนดสัญญา 3 ปีแล้ว! (${formatThaiDate(refiIso)})`,
+            desc: "ปลดล็อกค่าปรับไถ่ถอนก่อนกำหนด 3% แล้ว ควรดำเนินการขอ Retention หรือจดจำนองรีไฟแนนซ์ทันทีเพื่อเลี่ยงดอกเบี้ยลอยตัว"
+          });
+        } else if (daysToRefi <= 90) {
+          alerts.push({
+            tone: "rose",
+            title: `โค้งสุดท้าย 3 เดือนก่อนครบกำหนดรีไฟแนนซ์! (เหลืออีก ${daysToRefi} วัน)`,
+            desc: `เริ่มยื่นขอ Retention ธนาคารเดิม และยื่นรีไฟแนนซ์เทียบ 2–3 ธนาคารเพื่อนำ Offer มาต่อรองให้ทันวันที่ ${formatThaiDate(refiIso)}`
+          });
+        } else if (daysToRefi <= 180) {
+          alerts.push({
+            tone: "amber",
+            title: `เตรียมตัวรีไฟแนนซ์ล่วงหน้า 6 เดือน (เหลืออีก ${daysToRefi} วัน)`,
+            desc: "ช่วงนี้ควรเดินบัญชีสม่ำเสมอ เตรียมเอกสารรายได้/ยื่นภาษี และงดก่อหนี้ก้อนใหม่เพื่อให้ยื่นรีไฟแนนซ์ผ่านง่าย"
+          });
+        }
+
+        container.innerHTML = alerts.map(function (a) {
+          return `
+            <div class="alert-bar alert-${a.tone}">
+              <span class="alert-dot"></span>
+              <div>
+                <div class="alert-title">${a.title}</div>
+                <div class="alert-desc">${a.desc}</div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // =========================================================================
+      // 8. TAB 2: SIMULATOR & PURE INLINE SVG INTERACTIVE CHART
+      // =========================================================================
+      function getRemainingFixedMonths() {
+        const s = state.settings;
+        const latest = getLatestStatus();
+        const refiIso = s.refinanceDate || addMonthsUTC(s.loanStartDate, 36);
+        const daysLeft = diffDaysUTC(latest.latestDate, refiIso);
+        return Math.max(0, Math.round(daysLeft / 30.4375));
+      }
+
+      function simulateLoan(opts) {
+        let balance = Math.max(0, Number(opts.principal) || 0);
+        const monthlyPay = (Number(opts.basePayment) || 0) + (Number(opts.extraMonthly) || 0);
+        const annualLump = Math.max(0, Number(opts.annualLumpSum) || 0);
+        const maxMonths = 600; // Infinite loop protection (50 years cap)
+
+        if (balance <= 0 || monthlyPay <= 0) {
+          return { cannotPayOff: true, months: 0, totalInterest: 0, totalPaid: 0, yearly: [], endMs: parseUTC(opts.startIso) };
+        }
+
+        let totalInterest = 0;
+        let totalPaid = 0;
+        let months = 0;
+        let cannotPayOff = false;
+
+        let curIso = opts.startIso || getTodayLocalISO();
+        const yearly = [];
+        let yrPaid = 0, yrPrin = 0, yrInt = 0, yrRateSum = 0, yrCount = 0;
+
+        while (balance > 0.01 && months < maxMonths) {
+          months++;
+          const nextIso = addMonthsUTC(curIso, 1);
+          const activeRate = (opts.keepLowRate || months <= opts.fixedMonthsRemaining) ? opts.fixedRate : opts.floatRate;
+          const period = calculateExactPeriodInterest(balance, activeRate, curIso, nextIso);
+          const monthInterest = period.interest;
+
+          let payThisMonth = monthlyPay + ((annualLump > 0 && months % 12 === 0) ? annualLump : 0);
+          if (monthInterest >= payThisMonth && annualLump === 0) {
+            cannotPayOff = true;
+            break;
+          }
+
+          let principalPaid = round2(payThisMonth - monthInterest);
+          if (principalPaid >= balance) {
+            principalPaid = round2(balance);
+            payThisMonth = round2(principalPaid + monthInterest);
+          }
+
+          balance = Math.max(0, round2(balance - principalPaid));
+          totalInterest = round2(totalInterest + monthInterest);
+          totalPaid = round2(totalPaid + payThisMonth);
+
+          yrPaid += payThisMonth;
+          yrPrin += principalPaid;
+          yrInt += monthInterest;
+          yrRateSum += activeRate;
+          yrCount++;
+
+          if (months % 12 === 0 || balance <= 0.01) {
+            const nextYear = Number(nextIso.slice(0, 4));
+            yearly.push({
+              yearIndex: Math.ceil(months / 12),
+              beYear: nextYear + 543,
+              avgRate: yrCount > 0 ? yrRateSum / yrCount : activeRate,
+              paid: round2(yrPaid),
+              principal: round2(yrPrin),
+              interest: round2(yrInt),
+              endBalance: balance
+            });
+            yrPaid = 0; yrPrin = 0; yrInt = 0; yrRateSum = 0; yrCount = 0;
+          }
+
+          curIso = nextIso;
+        }
+
+        if (balance > 0.01) cannotPayOff = true;
+
+        return {
+          cannotPayOff: cannotPayOff,
+          months: months,
+          totalInterest: totalInterest,
+          totalPaid: totalPaid,
+          yearly: yearly,
+          endMs: parseUTC(curIso)
+        };
+      }
+
+      function initSimulatorDefaults() {
+        const s = state.settings;
+        const latest = getLatestStatus();
+        document.getElementById("simPrincipal").value = latest.latestBalance.toFixed(2);
+        document.getElementById("simNormalPay").value = s.normalPayment;
+        document.getElementById("simFixedRate").value = s.fixedRate;
+        document.getElementById("simFloatRate").value = s.floatRate;
+        document.getElementById("simKeepLowRateCheck").checked = false;
+
+        const defaultPct = 10;
+        document.getElementById("simExtraPct").value = defaultPct;
+        document.getElementById("simExtraSlider").value = defaultPct;
+        document.getElementById("simExtraBaht").value = Math.round(s.normalPayment * (defaultPct / 100));
+        document.getElementById("simAnnualLump").value = 0;
+      }
+
+      function runSimulator() {
+        const s = state.settings;
+        const latest = getLatestStatus();
+        const principal = Math.max(0, Number(document.getElementById("simPrincipal").value) || 0);
+        const basePayment = Math.max(0, Number(document.getElementById("simNormalPay").value) || 0);
+        const fixedRate = Math.max(0, Number(document.getElementById("simFixedRate").value) || 0);
+        const floatRate = Math.max(0, Number(document.getElementById("simFloatRate").value) || 0);
+        const keepLowRate = document.getElementById("simKeepLowRateCheck").checked;
+        const extraBaht = Math.max(0, Number(document.getElementById("simExtraBaht").value) || 0);
+        const annualLump = Math.max(0, Number(document.getElementById("simAnnualLump").value) || 0);
+        const fixedMonthsRemaining = getRemainingFixedMonths();
+
+        // Update UI states for rate mode
+        document.getElementById("simFloatWrapper").style.opacity = keepLowRate ? "0.45" : "1";
+        document.getElementById("simFloatRate").disabled = keepLowRate;
+        document.getElementById("simSplitInfo").style.display = keepLowRate ? "none" : "block";
+        document.getElementById("simRemainFixedMonths").textContent = fixedMonthsRemaining;
+        document.getElementById("simRefiEndText").textContent = formatThaiDate(s.refinanceDate || addMonthsUTC(s.loanStartDate, 36));
+        document.getElementById("simTotalPayBadge").textContent = fmtMoney(basePayment + extraBaht, 0);
+
+        const pct = basePayment > 0 ? (extraBaht / basePayment) * 100 : 0;
+        document.querySelectorAll(".sim-pct-pill").forEach(function (btn) {
+          btn.classList.toggle("active", Math.abs(Number(btn.dataset.pct) - pct) < 0.6);
+        });
+
+        const baseOpts = {
+          principal: principal,
+          basePayment: basePayment,
+          fixedRate: fixedRate,
+          floatRate: floatRate,
+          keepLowRate: keepLowRate,
+          fixedMonthsRemaining: fixedMonthsRemaining,
+          startIso: latest.latestDate
+        };
+
+        const baseRes = simulateLoan(Object.assign({}, baseOpts, { extraMonthly: 0, annualLumpSum: 0 }));
+        const prepayRes = simulateLoan(Object.assign({}, baseOpts, { extraMonthly: extraBaht, annualLumpSum: annualLump }));
+
+        document.getElementById("simWarningBox").classList.toggle("hidden", !(baseRes.cannotPayOff || prepayRes.cannotPayOff));
+
+        // Base Card
+        document.getElementById("simBasePayLabel").textContent = fmtMoney(basePayment, 0) + " บ./ด.";
+        document.getElementById("simBaseDuration").textContent = baseRes.cannotPayOff ? "> 50 ปี (ไม่จบ)" : formatYearsMonths(baseRes.months);
+        document.getElementById("simBaseMonths").textContent = baseRes.cannotPayOff ? "-" : baseRes.months + " งวด";
+        document.getElementById("simBaseEndDate").textContent = baseRes.cannotPayOff ? "-" : formatThaiMonthYearFromUTC(baseRes.endMs);
+        document.getElementById("simBaseTotalInt").textContent = baseRes.cannotPayOff ? "-" : fmtMoney(baseRes.totalInterest, 0) + " บ.";
+
+        // Prepay Card
+        const lumpTxt = annualLump > 0 ? ` +${fmtMoney(annualLump, 0)}/ปี` : "";
+        document.getElementById("simPrepayLabel").textContent = fmtMoney(basePayment + extraBaht, 0) + " บ./ด." + lumpTxt;
+        document.getElementById("simPrepayDuration").textContent = prepayRes.cannotPayOff ? "> 50 ปี (ไม่จบ)" : formatYearsMonths(prepayRes.months);
+        document.getElementById("simPrepayMonths").textContent = prepayRes.cannotPayOff ? "-" : prepayRes.months + " งวด";
+        document.getElementById("simPrepayEndDate").textContent = prepayRes.cannotPayOff ? "-" : formatThaiMonthYearFromUTC(prepayRes.endMs);
+        document.getElementById("simPrepayTotalInt").textContent = prepayRes.cannotPayOff ? "-" : fmtMoney(prepayRes.totalInterest, 0) + " บ.";
+
+        // Savings Banner
+        if (!baseRes.cannotPayOff && !prepayRes.cannotPayOff) {
+          const mSaved = Math.max(0, baseRes.months - prepayRes.months);
+          const iSaved = Math.max(0, round2(baseRes.totalInterest - prepayRes.totalInterest));
+          const iPct = baseRes.totalInterest > 0 ? (iSaved / baseRes.totalInterest) * 100 : 0;
+          document.getElementById("simTimeSaved").textContent = mSaved > 0 ? formatYearsMonths(mSaved) : "0 เดือน";
+          document.getElementById("simMonthsSavedSub").textContent = `ลดลง ${mSaved} งวด (ปลดหนี้ไวขึ้น)`;
+          document.getElementById("simInterestSaved").textContent = fmtMoney(iSaved, 0) + " บ.";
+          document.getElementById("simInterestSavedPct").textContent = `ประหยัดดอกเบี้ยลง ${iPct.toFixed(1)}% จากแผนปกติ`;
+        } else {
+          document.getElementById("simTimeSaved").textContent = "-";
+          document.getElementById("simMonthsSavedSub").textContent = "กรุณาปรับเงื่อนไขด้านซ้าย";
+          document.getElementById("simInterestSaved").textContent = "-";
+          document.getElementById("simInterestSavedPct").textContent = "-";
+        }
+
+        renderSvgChart(principal, baseRes, prepayRes);
+        renderAmortTable(prepayRes);
+      }
+
+      // Pure Inline SVG Interactive Chart (No external CDN dependency)
+      function renderSvgChart(startPrincipal, baseRes, prepayRes) {
+        const svg = document.getElementById("simChartSvg");
+        const tooltip = document.getElementById("simChartTooltip");
+        const maxYears = Math.max(baseRes.yearly.length, prepayRes.yearly.length, 1);
+
+        const startYearBE = Number(getLatestStatus().latestDate.slice(0, 4)) + 543;
+        const points = [{ yearIndex: 0, beYear: startYearBE, base: startPrincipal, prepay: startPrincipal }];
+        for (let i = 0; i < maxYears; i++) {
+          const refYr = baseRes.yearly[i] || prepayRes.yearly[i];
+          points.push({
+            yearIndex: refYr.yearIndex,
+            beYear: refYr.beYear,
+            base: baseRes.yearly[i] ? baseRes.yearly[i].endBalance : 0,
+            prepay: prepayRes.yearly[i] ? prepayRes.yearly[i].endBalance : 0
+          });
+        }
+
+        const W = 720, H = 280;
+        const padL = 56, padR = 20, padT = 18, padB = 38;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const maxVal = Math.max(startPrincipal, 100000);
+
+        const xOf = function (idx) {
+          return padL + (points.length <= 1 ? 0 : (idx / (points.length - 1)) * plotW);
+        };
+        const yOf = function (val) {
+          return padT + plotH - (Math.max(0, val) / maxVal) * plotH;
+        };
+
+        // Gridlines (5 levels)
+        let gridHtml = "";
+        for (let g = 0; g <= 4; g++) {
+          const val = (maxVal / 4) * g;
+          const y = yOf(val);
+          gridHtml += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1" />`;
+          gridHtml += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#64748b" font-size="11" font-family="Prompt, sans-serif">${(val / 1e6).toFixed(1)} ล.</text>`;
+        }
+
+        // X-axis ticks (max ~7 labels)
+        const step = Math.max(1, Math.ceil((points.length - 1) / 6));
+        let xTicksHtml = "";
+        for (let i = 0; i < points.length; i += step) {
+          const x = xOf(i);
+          const lbl = i === 0 ? "เริ่มต้น" : `ปี ${points[i].yearIndex} (${String(points[i].beYear).slice(-2)})`;
+          xTicksHtml += `<text x="${x}" y="${H - 12}" text-anchor="middle" fill="#64748b" font-size="11" font-family="Sarabun, sans-serif">${lbl}</text>`;
+        }
+        if ((points.length - 1) % step !== 0) {
+          const lastIdx = points.length - 1;
+          xTicksHtml += `<text x="${xOf(lastIdx)}" y="${H - 12}" text-anchor="end" fill="#64748b" font-size="11" font-family="Sarabun, sans-serif">ปี ${points[lastIdx].yearIndex}</text>`;
+        }
+
+        const basePath = points.map(function (pt, idx) {
+          return (idx === 0 ? "M" : "L") + xOf(idx).toFixed(1) + "," + yOf(pt.base).toFixed(1);
+        }).join(" ");
+
+        const prepayPath = points.map(function (pt, idx) {
+          return (idx === 0 ? "M" : "L") + xOf(idx).toFixed(1) + "," + yOf(pt.prepay).toFixed(1);
+        }).join(" ");
+
+        const prepayArea = prepayPath + ` L${xOf(points.length - 1).toFixed(1)},${yOf(0).toFixed(1)} L${xOf(0).toFixed(1)},${yOf(0).toFixed(1)} Z`;
+
+        svg.innerHTML = `
+          <defs>
+            <linearGradient id="prepayGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0d9488" stop-opacity="0.24" />
+              <stop offset="100%" stop-color="#0d9488" stop-opacity="0.02" />
+            </linearGradient>
+          </defs>
+          ${gridHtml}
+          ${xTicksHtml}
+          <path d="${prepayArea}" fill="url(#prepayGrad)" />
+          <path d="${basePath}" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-dasharray="6,5" />
+          <path d="${prepayPath}" fill="none" stroke="#0f766e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+          <line id="svgHoverLine" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#0f172a" stroke-width="1" stroke-dasharray="3,3" opacity="0" />
+          <circle id="svgDotBase" cx="0" cy="0" r="4.5" fill="#94a3b8" stroke="#fff" stroke-width="2" opacity="0" />
+          <circle id="svgDotPrepay" cx="0" cy="0" r="5.5" fill="#0f766e" stroke="#fff" stroke-width="2" opacity="0" />
+          <rect id="svgHitArea" x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor: crosshair;" />
+        `;
+
+        // Interactive hover & touch
+        const hit = svg.getElementById("svgHitArea");
+        const hLine = svg.getElementById("svgHoverLine");
+        const dotB = svg.getElementById("svgDotBase");
+        const dotP = svg.getElementById("svgDotPrepay");
+
+        function handleMove(clientX) {
+          const rect = svg.getBoundingClientRect();
+          const relX = ((clientX - rect.left) / rect.width) * W;
+          const clamped = Math.max(padL, Math.min(W - padR, relX));
+          const ratio = (clamped - padL) / plotW;
+          const idx = Math.round(ratio * (points.length - 1));
+          const pt = points[idx];
+          if (!pt) return;
+
+          const cx = xOf(idx);
+          const cyB = yOf(pt.base);
+          const cyP = yOf(pt.prepay);
+
+          hLine.setAttribute("x1", cx);
+          hLine.setAttribute("x2", cx);
+          hLine.setAttribute("opacity", "0.45");
+          dotB.setAttribute("cx", cx);
+          dotB.setAttribute("cy", cyB);
+          dotB.setAttribute("opacity", "1");
+          dotP.setAttribute("cx", cx);
+          dotP.setAttribute("cy", cyP);
+          dotP.setAttribute("opacity", "1");
+
+          const diff = Math.max(0, round2(pt.base - pt.prepay));
+          tooltip.innerHTML = `
+            <div style="font-family:Prompt,sans-serif;font-weight:700;margin-bottom:4px;color:#99f6e4;">
+              ${pt.yearIndex === 0 ? "เริ่มต้น" : `ปีที่ ${pt.yearIndex} (พ.ศ. ${pt.beYear})`}
+            </div>
+            <div>แผนปกติ: <strong class="num">${fmtMoney(pt.base, 0)} บ.</strong></div>
+            <div>แผนโปะ: <strong class="num" style="color:#6ee7b7;">${fmtMoney(pt.prepay, 0)} บ.</strong></div>
+            ${diff > 0 ? `<div style="margin-top:3px;border-top:1px solid rgba(255,255,255,0.15);padding-top:3px;color:#fde68a;">หนี้ลดกว่า: ${fmtMoney(diff, 0)} บ.</div>` : ""}
+          `;
+          tooltip.style.display = "block";
+          const tipW = tooltip.offsetWidth || 180;
+          const pxX = (cx / W) * rect.width;
+          const leftPos = pxX + tipW + 16 > rect.width ? Math.max(4, pxX - tipW - 12) : pxX + 12;
+          tooltip.style.left = leftPos + "px";
+          tooltip.style.top = "12px";
+        }
+
+        function handleLeave() {
+          hLine.setAttribute("opacity", "0");
+          dotB.setAttribute("opacity", "0");
+          dotP.setAttribute("opacity", "0");
+          tooltip.style.display = "none";
+        }
+
+        hit.addEventListener("mousemove", function (e) { handleMove(e.clientX); });
+        hit.addEventListener("mouseleave", handleLeave);
+        hit.addEventListener("touchstart", function (e) {
+          if (e.touches[0]) handleMove(e.touches[0].clientX);
+        }, { passive: true });
+        hit.addEventListener("touchmove", function (e) {
+          if (e.touches[0]) handleMove(e.touches[0].clientX);
+        }, { passive: true });
+      }
+
+      function renderAmortTable(res) {
+        const tbody = document.getElementById("amortTableBody");
+        if (!res.yearly.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted" style="padding:20px;">ไม่มีข้อมูลตารางผ่อน</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = res.yearly.map(function (r) {
+          return `
+            <tr>
+              <td class="font-head">ปีที่ ${r.yearIndex} (พ.ศ. ${r.beYear})</td>
+              <td class="text-right num text-muted">${r.avgRate.toFixed(2)}%</td>
+              <td class="text-right num">${fmtMoney(r.paid, 0)}</td>
+              <td class="text-right num text-teal" style="font-weight:700;">${fmtMoney(r.principal, 0)}</td>
+              <td class="text-right num text-rose">${fmtMoney(r.interest, 0)}</td>
+              <td class="text-right num" style="font-weight:700;">${fmtMoney(r.endBalance, 0)}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      // =========================================================================
+      // 9. TAB 3: PAYMENT LEDGER (บันทึกจ่ายจริง)
+      // =========================================================================
+      function renderPaymentTab() {
+        const s = state.settings;
+        const latest = getLatestStatus();
+        const normal = Number(s.normalPayment) || 21900;
+
+        // Update Quick Buttons Labels
+        const qBtns = document.querySelectorAll(".pay-quick-btn");
+        qBtns.forEach(function (btn) {
+          const mode = btn.dataset.mode;
+          if (mode === "normal") {
+            btn.textContent = `${fmtMoney(normal, 0)} ปกติ`;
+            btn.dataset.val = normal;
+          } else if (mode === "plus10") {
+            const v = round2(normal * 1.1);
+            btn.textContent = `${fmtMoney(v, 0)} +10%`;
+            btn.dataset.val = v;
+          } else if (mode === "plus20") {
+            const v = round2(normal * 1.2);
+            btn.textContent = `${fmtMoney(v, 0)} +20%`;
+            btn.dataset.val = v;
+          } else if (mode === "extra10k") {
+            btn.textContent = "10,000 โปะพิเศษ";
+            btn.dataset.val = 10000;
+          }
+        });
+
+        if (!document.getElementById("payEditId").value) {
+          if (!document.getElementById("payDate").value) document.getElementById("payDate").value = getTodayLocalISO();
+          if (!document.getElementById("payRate").value) document.getElementById("payRate").value = s.fixedRate;
+          if (!document.getElementById("payAmount").value) document.getElementById("payAmount").value = latest.latestPaymentAmount || round2(normal * 1.1);
+        }
+
+        updatePaymentPreview();
+
+        // Totals
+        const sumPaid = computedHistory.reduce(function (a, p) { return a + p.amount; }, 0);
+        const sumPrin = computedHistory.reduce(function (a, p) { return a + p.principalPaid; }, 0);
+        const sumInt = computedHistory.reduce(function (a, p) { return a + p.interestPaid; }, 0);
+        document.getElementById("logSumPaid").textContent = fmtMoney(sumPaid) + " บ.";
+        document.getElementById("logSumPrin").textContent = fmtMoney(sumPrin) + " บ.";
+        document.getElementById("logSumInt").textContent = fmtMoney(sumInt) + " บ.";
+
+        // History Table (Newest first, Opening Balance anchor at bottom)
+        const tbody = document.getElementById("paymentLogBody");
+        const rows = computedHistory.slice().reverse().map(function (p) {
+          const manualBadge = p.isManual ? `<span class="badge badge-amber" style="font-size:10px;padding:1px 6px;">ตรงสลิป</span>` : "";
+          const zeroDayBadge = p.days === 0 ? `<span class="badge badge-blue" style="font-size:10px;padding:1px 6px;">โปะวันเดียวกัน</span>` : "";
+          return `
+            <tr>
+              <td>
+                <div class="font-head" style="font-weight:600;color:var(--text-main);">${formatThaiDate(p.date)}</div>
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px;">
+                  <span class="num text-muted" style="font-size:11.5px;">${p.days} วัน • ${Number(p.rate).toFixed(2)}%</span>
+                  ${zeroDayBadge}
+                  ${manualBadge}
+                </div>
+                ${p.note ? `<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">${escapeHtml(p.note)}</div>` : ""}
+              </td>
+              <td class="text-right num" style="font-weight:600;">${fmtMoney(p.amount)}</td>
+              <td class="text-right num text-teal" style="font-weight:700;">${fmtMoney(p.principalPaid)}</td>
+              <td class="text-right num text-rose">${fmtMoney(p.interestPaid)}</td>
+              <td class="text-right num" style="font-weight:700;">${fmtMoney(p.balanceAfter)}</td>
+              <td class="text-center">
+                <button class="icon-btn" onclick="window.App.editPayment('${p.id}')" title="แก้ไข">
+                  <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                </button>
+                <button class="icon-btn del" onclick="window.App.deletePayment('${p.id}')" title="ลบ">
+                  <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        const openingRow = `
+          <tr style="background: var(--bg-subtle);">
+            <td>
+              <div class="font-head" style="font-weight:600;color:var(--text-secondary);">${formatThaiDate(s.openingDate)}</div>
+              <span class="badge badge-slate" style="margin-top:2px;">ยอดยกมาตั้งต้น</span>
+            </td>
+            <td class="text-right text-muted">-</td>
+            <td class="text-right text-muted">-</td>
+            <td class="text-right text-muted">-</td>
+            <td class="text-right num" style="font-weight:700;color:var(--text-secondary);">${fmtMoney(s.openingBalance)}</td>
+            <td class="text-center text-muted" style="font-size:11.5px;">ฐานเริ่มต้น</td>
+          </tr>
+        `;
+
+        tbody.innerHTML = rows + openingRow;
+      }
+
+      function updatePaymentPreview() {
+        const s = state.settings;
+        const editId = document.getElementById("payEditId").value;
+        const payDate = document.getElementById("payDate").value || getTodayLocalISO();
+        const payRate = Number(document.getElementById("payRate").value) || s.fixedRate;
+        const payAmount = Number(document.getElementById("payAmount").value) || 0;
+        const isManual = document.getElementById("payManualCheck").checked;
+
+        let prevBal = Number(s.openingBalance) || 0;
+        let prevDate = s.openingDate;
+        const earlier = computedHistory.filter(function (p) { return p.id !== editId && p.date <= payDate; });
+        if (earlier.length > 0) {
+          const last = earlier[earlier.length - 1];
+          prevBal = last.balanceAfter;
+          prevDate = last.date;
+        }
+
+        const calc = calculateExactPeriodInterest(prevBal, payRate, prevDate, payDate);
+        let interestUsed = calc.interest;
+        let principalUsed = Math.min(prevBal, Math.max(0, round2(payAmount - interestUsed)));
+
+        if (isManual) {
+          const mIntStr = document.getElementById("payManualInterest").value;
+          const mPrinStr = document.getElementById("payManualPrincipal").value;
+          if (mIntStr !== "") interestUsed = round2(Number(mIntStr));
+          if (mPrinStr !== "") principalUsed = Math.min(prevBal, Math.max(0, round2(Number(mPrinStr))));
+          else principalUsed = Math.min(prevBal, Math.max(0, round2(payAmount - interestUsed)));
+        }
+
+        const newBal = Math.max(0, round2(prevBal - principalUsed));
+        const payYear = Number(payDate.slice(0, 4)) || new Date().getFullYear();
+        const newDaily = getDailyInterest(newBal, payRate, payYear);
+
+        document.getElementById("prevDays").textContent = calc.days + " วัน";
+        document.getElementById("prevOldBalance").textContent = fmtMoney(prevBal) + " บ.";
+        document.getElementById("prevInterest").textContent = fmtMoney(interestUsed) + " บ.";
+        document.getElementById("prevPrincipal").textContent = fmtMoney(principalUsed) + " บ.";
+        document.getElementById("prevNewBalance").textContent = fmtMoney(newBal) + " บ.";
+        document.getElementById("prevNewDaily").textContent = fmtMoney(newDaily) + " บ./วัน";
+      }
+
+      function savePaymentForm() {
+        const editId = document.getElementById("payEditId").value;
+        const date = document.getElementById("payDate").value;
+        const rate = Number(document.getElementById("payRate").value);
+        const amount = Number(document.getElementById("payAmount").value);
+        const isManual = document.getElementById("payManualCheck").checked;
+        const mIntVal = document.getElementById("payManualInterest").value;
+        const mPrinVal = document.getElementById("payManualPrincipal").value;
+        const note = document.getElementById("payNote").value.trim();
+
+        if (!date) { showToast("กรุณาระบุวันที่จ่ายเงิน", "warning"); return; }
+        if (date < state.settings.openingDate) {
+          showToast(`วันที่ต้องไม่เก่ากว่ายอดยกมา (${formatThaiDate(state.settings.openingDate)})`, "warning");
+          return;
+        }
+        if (!amount || amount <= 0) { showToast("กรุณาระบุยอดเงินที่จ่ายให้ถูกต้อง", "warning"); return; }
+
+        const manualInterest = (isManual && mIntVal !== "") ? round2(Number(mIntVal)) : null;
+        const manualPrincipal = (isManual && mPrinVal !== "") ? round2(Number(mPrinVal)) : null;
+
+        if (editId) {
+          const idx = state.payments.findIndex(function (p) { return p.id === editId; });
+          if (idx !== -1) {
+            state.payments[idx] = Object.assign({}, state.payments[idx], {
+              date: date,
+              rate: rate,
+              amount: round2(amount),
+              isManual: isManual,
+              manualInterest: manualInterest,
+              manualPrincipal: manualPrincipal,
+              note: note
+            });
+          }
+          resetPaymentForm();
+          persistData("อัปเดตรายการเรียบร้อยแล้ว");
+        } else {
+          state.payments.push({
+            id: "pay_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            date: date,
+            rate: rate,
+            amount: round2(amount),
+            isManual: isManual,
+            manualInterest: manualInterest,
+            manualPrincipal: manualPrincipal,
+            note: note,
+            createdAt: new Date().toISOString()
+          });
+          resetPaymentForm();
+          persistData("บันทึกการจ่ายเงินเรียบร้อยแล้ว!");
+        }
+        renderAll();
+      }
+
+      function resetPaymentForm() {
+        document.getElementById("payEditId").value = "";
+        document.getElementById("payFormTitle").textContent = "บันทึกการจ่าย / โปะงวดใหม่";
+        document.getElementById("savePaymentBtnText").textContent = "บันทึกงวดนี้ลงระบบ";
+        document.getElementById("payCancelEditBtn").classList.add("hidden");
+        document.getElementById("payDate").value = getTodayLocalISO();
+        document.getElementById("payRate").value = state.settings.fixedRate;
+        document.getElementById("payManualCheck").checked = false;
+        document.getElementById("payManualFields").classList.add("hidden");
+        document.getElementById("payManualInterest").value = "";
+        document.getElementById("payManualPrincipal").value = "";
+        document.getElementById("payNote").value = "";
+      }
+
+      function editPayment(id) {
+        const item = computedHistory.find(function (p) { return p.id === id; });
+        if (!item) return;
+        document.getElementById("payEditId").value = item.id;
+        document.getElementById("payFormTitle").textContent = "แก้ไขรายการจ่ายเงิน";
+        document.getElementById("savePaymentBtnText").textContent = "บันทึกการแก้ไข";
+        document.getElementById("payCancelEditBtn").classList.remove("hidden");
+        document.getElementById("payDate").value = item.date;
+        document.getElementById("payRate").value = item.rate;
+        document.getElementById("payAmount").value = item.amount;
+        document.getElementById("payNote").value = item.note || "";
+
+        if (item.isManual) {
+          document.getElementById("payManualCheck").checked = true;
+          document.getElementById("payManualFields").classList.remove("hidden");
+          document.getElementById("payManualInterest").value = item.interestPaid;
+          document.getElementById("payManualPrincipal").value = item.principalPaid;
+        } else {
+          document.getElementById("payManualCheck").checked = false;
+          document.getElementById("payManualFields").classList.add("hidden");
+          document.getElementById("payManualInterest").value = "";
+          document.getElementById("payManualPrincipal").value = "";
+        }
+        updatePaymentPreview();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function deletePayment(id) {
+        showConfirmModal(
+          "ลบรายการจ่ายเงิน",
+          "ต้องการลบรายการนี้ใช่ไหมครับ? ระบบจะคำนวณยอดคงเหลือของทุกงวดถัดไปให้อัตโนมัติ",
+          function () {
+            state.payments = state.payments.filter(function (p) { return p.id !== id; });
+            if (document.getElementById("payEditId").value === id) resetPaymentForm();
+            persistData("ลบรายการเรียบร้อยแล้ว");
+            renderAll();
+          },
+          "ลบรายการ"
+        );
+      }
+
+      function exportCSV() {
+        const s = state.settings;
+        const headers = ["วันที่", "จำนวนวัน", "ดอกเบี้ย(%)", "ยอดจ่าย(บาท)", "ตัดเงินต้น(บาท)", "ดอกเบี้ย(บาท)", "คงเหลือ(บาท)", "โหมดสลิป", "หมายเหตุ"];
+        const rows = [[s.openingDate, 0, s.fixedRate, 0, 0, 0, s.openingBalance.toFixed(2), "ยอดตั้งต้น", "ยอดยกมาตั้งต้น"]];
+        computedHistory.forEach(function (p) {
+          rows.push([
+            p.date,
+            p.days,
+            p.rate,
+            p.amount.toFixed(2),
+            p.principalPaid.toFixed(2),
+            p.interestPaid.toFixed(2),
+            p.balanceAfter.toFixed(2),
+            p.isManual ? "ปรับตรงสลิป" : "สูตรอัตโนมัติ",
+            (p.note || "").replace(/,/g, " ")
+          ]);
+        });
+        const csv = "\uFEFF" + [headers.join(","), ...rows.map(function (r) { return r.join(","); })].join("\n");
+        downloadFile(csv, `homeloan-history-${getTodayLocalISO()}.csv`, "text/csv;charset=utf-8;");
+        showToast("ส่งออกไฟล์ CSV (รองรับภาษาไทย Excel) เรียบร้อย", "success");
+      }
+
+      // =========================================================================
+      // 10. TAB 4: REFINANCE 3 YEARS & .ICS CALENDAR EXPORT
+      // =========================================================================
+      function estimateBalanceAtRefinance() {
+        const s = state.settings;
+        const latest = getLatestStatus();
+        const monthsLeft = getRemainingFixedMonths();
+        if (monthsLeft <= 0) return latest.latestBalance;
+        const monthlyPay = latest.latestPaymentAmount || round2(s.normalPayment * 1.1);
+        let bal = latest.latestBalance;
+        let curIso = latest.latestDate;
+        for (let i = 0; i < monthsLeft && bal > 0.01; i++) {
+          const nextIso = addMonthsUTC(curIso, 1);
+          const p = calculateExactPeriodInterest(bal, s.fixedRate, curIso, nextIso);
+          const prin = Math.min(bal, Math.max(0, round2(monthlyPay - p.interest)));
+          bal = Math.max(0, round2(bal - prin));
+          curIso = nextIso;
+        }
+        return bal;
+      }
+
+      function renderRefinanceTab(forceAutoEst) {
+        const s = state.settings;
+        const todayIso = getTodayLocalISO();
+        const refiIso = s.refinanceDate || addMonthsUTC(s.loanStartDate, 36);
+        const m6Iso = addMonthsUTC(refiIso, -6);
+        const m3Iso = addMonthsUTC(refiIso, -3);
+
+        document.getElementById("refiStartLabel").textContent = formatThaiDate(s.loanStartDate);
+        document.getElementById("refiEndLabel").textContent = formatThaiDate(refiIso);
+
+        const milestones = [
+          { n: 1, date: s.loanStartDate, tag: "จุดเริ่มต้นสัญญา", title: "เริ่มกู้ (ดอกเบี้ย 2.99%)", desc: "รักษาประวัติผ่อนตรงเวลา 100% เพื่อสร้างเครดิตบูโรให้พร้อมรีไฟแนนซ์", done: true },
+          { n: 2, date: m6Iso, tag: "ล่วงหน้า 6 เดือน", title: "เตรียมเอกสาร / เดินบัญชี", desc: "เดินบัญชีสม่ำเสมอ เตรียมเอกสารยื่นภาษี (ภ.ง.ด. / 50 ทวิ) และงดสร้างหนี้ก้อนใหม่", done: todayIso >= m6Iso },
+          { n: 3, date: m3Iso, tag: "ล่วงหน้า 3 เดือน", title: "ยื่น Retention & เทียบ 2–3 ธนาคาร", desc: "ขออัตราดอกเบี้ยเดิมพร้อมยื่นขอรีไฟแนนซ์ธนาคารใหม่เพื่อนำ Offer กลับมาต่อรอง", done: todayIso >= m3Iso },
+          { n: 4, date: refiIso, tag: "ครบกำหนด 3 ปี", title: "ปลดล็อกค่าปรับไถ่ถอน 3%", desc: "นัดวันเปลี่ยนสัญญาหรือจดจำนองธนาคารใหม่ได้ตั้งแต่วันนี้เป็นต้นไป (ห้ามทำก่อนกำหนด)", done: todayIso >= refiIso }
+        ];
+
+        document.getElementById("refiTimelineGrid").innerHTML = milestones.map(function (m) {
+          return `
+            <div class="milestone-card ${m.done ? "done" : ""}">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span class="milestone-num">${m.n}</span>
+                <span class="badge ${m.done ? "badge-teal" : "badge-slate"}">${m.tag}</span>
+              </div>
+              <div class="num" style="font-size:13px;font-weight:700;color:var(--text-main);margin-top:4px;">${formatThaiDate(m.date)}</div>
+              <div class="font-head" style="font-size:14px;font-weight:700;color:var(--text-main);">${m.title}</div>
+              <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.45;">${m.desc}</div>
+            </div>
+          `;
+        }).join("");
+
+        const projInput = document.getElementById("refiProjBalance");
+        const payInput = document.getElementById("refiMonthlyPay");
+        const estBal = estimateBalanceAtRefinance();
+        const latest = getLatestStatus();
+
+        if (forceAutoEst || !projInput.value) {
+          projInput.value = Math.round(estBal);
+          document.getElementById("refiStamp").value = Math.round(estBal * 0.0005);
+        }
+        if (forceAutoEst || !payInput.value) {
+          payInput.value = latest.latestPaymentAmount || round2(s.normalPayment * 1.1);
+        }
+        document.getElementById("refiProjHint").textContent =
+          `คาดการณ์หากผ่อนเดือนละ ${fmtMoney(latest.latestPaymentAmount, 0)} บ. ต่อเนื่องจนครบ 3 ปี ยอดจะเหลือราว ${fmtMoney(estBal, 0)} บ.`;
+
+        calculateRefinanceComparison();
+      }
+
+      function sim36MonthsInterest(principal, annualRate, monthlyPay) {
+        let bal = Math.max(0, Number(principal) || 0);
+        let curIso = state.settings.refinanceDate || "2028-10-17";
+        let sumInt = 0;
+        for (let i = 0; i < 36 && bal > 0.01; i++) {
+          const nextIso = addMonthsUTC(curIso, 1);
+          const p = calculateExactPeriodInterest(bal, annualRate, curIso, nextIso);
+          const prin = Math.min(bal, Math.max(0, round2(monthlyPay - p.interest)));
+          sumInt = round2(sumInt + p.interest);
+          bal = Math.max(0, round2(bal - prin));
+          curIso = nextIso;
+        }
+        return sumInt;
+      }
+
+      function calculateRefinanceComparison() {
+        const bal = Math.max(0, Number(document.getElementById("refiProjBalance").value) || 0);
+        const pay = Math.max(1000, Number(document.getElementById("refiMonthlyPay").value) || 21900);
+
+        const retRate = Math.max(0, Number(document.getElementById("retRate").value) || 0);
+        const retFee = Math.max(0, Number(document.getElementById("retFee").value) || 0);
+
+        const refiRate = Math.max(0, Number(document.getElementById("refiRate").value) || 0);
+        const refiAppraisal = Math.max(0, Number(document.getElementById("refiAppraisal").value) || 0);
+        const refiStamp = Math.max(0, Number(document.getElementById("refiStamp").value) || 0);
+        const freeMortgage = document.getElementById("refiFreeMortgage").checked;
+        const mortgageFee = round2(bal * 0.01);
+
+        document.getElementById("refiMortgageHint").textContent = fmtMoney(mortgageFee, 0);
+
+        const retInt = sim36MonthsInterest(bal, retRate, pay);
+        const retTotal = round2(retInt + retFee);
+
+        const refiInt = sim36MonthsInterest(bal, refiRate, pay);
+        const refiFees = round2((freeMortgage ? 0 : mortgageFee) + refiAppraisal + refiStamp);
+        const refiTotal = round2(refiInt + refiFees);
+
+        document.getElementById("retInt3Yr").textContent = fmtMoney(retInt, 0) + " บ.";
+        document.getElementById("retFeeOut").textContent = fmtMoney(retFee, 0) + " บ.";
+        document.getElementById("retTotalCost").textContent = fmtMoney(retTotal, 0) + " บ.";
+
+        document.getElementById("refiInt3Yr").textContent = fmtMoney(refiInt, 0) + " บ.";
+        document.getElementById("refiFeeOut").textContent = fmtMoney(refiFees, 0) + " บ.";
+        document.getElementById("refiTotalCost").textContent = fmtMoney(refiTotal, 0) + " บ.";
+
+        const diff = round2(Math.abs(retTotal - refiTotal));
+        const box = document.getElementById("refiVerdictBox");
+        const title = document.getElementById("refiVerdictTitle");
+        const desc = document.getElementById("refiVerdictDesc");
+        const sav = document.getElementById("refiVerdictSavings");
+        const tag = document.getElementById("refiVerdictTag");
+
+        if (refiTotal < retTotal) {
+          box.className = "verdict-box";
+          tag.style.color = "var(--green-700)";
+          title.textContent = "รีไฟแนนซ์ไปธนาคารใหม่คุ้มค่ากว่า!";
+          desc.textContent = `แม้จะรวมค่าดำเนินการ ${fmtMoney(refiFees, 0)} บาทแล้ว แต่ดอกเบี้ยที่ลดลง ${round2(retRate - refiRate).toFixed(2)}% ช่วยให้จ่ายสุทธิใน 3 ปีน้อยกว่า`;
+          sav.className = "num text-green";
+          sav.textContent = fmtMoney(diff, 0) + " บ.";
+        } else if (retTotal < refiTotal) {
+          box.className = "verdict-box blue-win";
+          tag.style.color = "var(--blue-700)";
+          title.textContent = "ขอ Retention อยู่ธนาคารเดิมคุ้มค่ากว่า!";
+          desc.textContent = `ส่วนต่างดอกเบี้ยยังไม่คุ้มกับค่าจดจำนองและค่าธรรมเนียมย้ายธนาคาร (${fmtMoney(refiFees, 0)} บ.) แนะนำขอ Retention เพื่อประหยัดทั้งเงินและเวลา`;
+          sav.className = "num text-blue";
+          sav.textContent = fmtMoney(diff, 0) + " บ.";
+        } else {
+          box.className = "verdict-box blue-win";
+          title.textContent = "ต้นทุนทั้งสองทางเลือกเท่ากัน";
+          desc.textContent = "เลือกขอ Retention ธนาคารเดิมจะสะดวกและรวดเร็วกว่าครับ";
+          sav.textContent = "0 บ.";
+        }
+      }
+
+      function downloadCalendarICS(mode) {
+        const s = state.settings;
+        const refiIso = s.refinanceDate || addMonthsUTC(s.loanStartDate, 36);
+        const events = [];
+
+        function fmtICS(iso) { return iso.replace(/-/g, ""); }
+        function makeEvt(uid, isoStart, summary, desc, rrule) {
+          const nextDayIso = utcToISO(parseUTC(isoStart) + 86400000);
+          return [
+            "BEGIN:VEVENT",
+            `UID:${uid}@homeloanpro`,
+            `DTSTART;VALUE=DATE:${fmtICS(isoStart)}`,
+            `DTEND;VALUE=DATE:${fmtICS(nextDayIso)}`,
+            rrule ? `RRULE:${rrule}` : "",
+            `SUMMARY:${summary}`,
+            `DESCRIPTION:${desc}`,
+            "BEGIN:VALARM",
+            "TRIGGER:-P1D",
+            "ACTION:DISPLAY",
+            `DESCRIPTION:${summary}`,
+            "END:VALARM",
+            "END:VEVENT"
+          ].filter(Boolean).join("\r\n");
+        }
+
+        if (mode === "all" || mode === "refinance") {
+          events.push(makeEvt("refi-6m", addMonthsUTC(refiIso, -6), "เตรียมเอกสารรีไฟแนนซ์บ้าน (ล่วงหน้า 6 เดือน)", "เดินบัญชีสม่ำเสมอ เตรียมเอกสารรายได้/ภาษี และงดสร้างหนี้ก้อนใหม่"));
+          events.push(makeEvt("refi-3m", addMonthsUTC(refiIso, -3), "ยื่น Retention และเทียบโปรรีไฟแนนซ์ (ล่วงหน้า 3 เดือน)", "ยื่นขอ Retention ธนาคารเดิม + ขอโปรรีไฟแนนซ์ 2-3 ธนาคารเพื่อเทียบ"));
+          events.push(makeEvt("refi-1m", addMonthsUTC(refiIso, -1), "ต่อรองดอกเบี้ยบ้านรอบสุดท้าย (ล่วงหน้า 1 เดือน)", "นำ Offer ธนาคารใหม่กลับไปต่อรองและนัดวันดำเนินการ"));
+          events.push(makeEvt("refi-0d", refiIso, "ครบสัญญาบ้าน 3 ปี! ปลดล็อกค่าปรับไถ่ถอน 3%", "สามารถจดจำนองรีไฟแนนซ์หรือเปลี่ยนสัญญา Retention ได้ตั้งแต่วันนี้เป็นต้นไป"));
+        }
+
+        if (mode === "all" || mode === "monthly") {
+          const today = new Date();
+          const day = Math.max(1, Math.min(28, (Number(s.dueDay) || 31) - 3));
+          const firstIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+          events.push(makeEvt("monthly-pay", firstIso, `ชำระค่างวด & โปะบ้าน (${s.accountName})`, "โอนจ่ายค่างวดบ้านและบันทึกยอดใน HomeLoan Pro เพื่อติดตามดอกเบี้ยรายวัน", "FREQ=MONTHLY;COUNT=36"));
+        }
+
+        const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HomeLoan Pro//TH", "CALSCALE:GREGORIAN", ...events, "END:VCALENDAR"].join("\r\n");
+        downloadFile(ics, `homeloan-calendar-${mode}.ics`, "text/calendar;charset=utf-8;");
+        showToast("ดาวน์โหลดไฟล์ปฏิทิน (.ics) แล้ว กดเปิดเพื่อเพิ่มลงมือถือได้เลย", "success");
+      }
+
+      function downloadFile(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      // =========================================================================
+      // 11. TAB 5: SETTINGS RENDERER & FIREBASE TEST TOOLS
+      // =========================================================================
+      function renderSettingsTab() {
+        const s = state.settings;
+        document.getElementById("setAccountName").value = s.accountName;
+        document.getElementById("setOriginalLoanAmount").value = s.originalLoanAmount;
+        document.getElementById("setLoanTermYears").value = s.loanTermYears;
+        document.getElementById("setLoanStartDate").value = s.loanStartDate;
+        document.getElementById("setRefinanceDate").value = s.refinanceDate;
+        document.getElementById("setOpeningDate").value = s.openingDate;
+        document.getElementById("setOpeningBalance").value = s.openingBalance;
+        document.getElementById("setNormalPayment").value = s.normalPayment;
+        document.getElementById("setFixedRate").value = s.fixedRate;
+        document.getElementById("setFloatRate").value = s.floatRate;
+        document.getElementById("setDueDay").value = s.dueDay;
+
+        document.getElementById("fbUrlDisplay").textContent = FIREBASE_CONFIG.databaseURL;
+        document.getElementById("fbPathDisplay").textContent = DB_PATH;
+        document.getElementById("fbLastSyncText").textContent = lastSyncTime;
+      }
+
+      async function runFirebaseReadWriteTest() {
+        const box = document.getElementById("fbTestResultBox");
+        box.classList.remove("hidden");
+        box.style.background = "var(--blue-50)";
+        box.style.border = "1px solid var(--blue-100)";
+        box.style.color = "#1e3a8a";
+        box.textContent = "กำลังทดสอบเขียนและอ่านข้อมูลกับ Firebase Realtime Database...";
+
+        const t0 = performance.now();
+        const pingVal = new Date().toISOString();
+        const pingPath = "homeLoanTracker/connectionTest";
+
+        // 1) Try SDK first if active
+        if (connectionMode === "sdk" && rtdb) {
+          try {
+            await rtdb.ref(pingPath).set({ ping: pingVal, mode: "sdk" });
+            const snap = await rtdb.ref(pingPath).once("value");
+            const ms = Math.round(performance.now() - t0);
+            if (snap.exists() && snap.val().ping === pingVal) {
+              lastSyncTime = formatNowTime();
+              updateConnectionUI("sdk");
+              box.style.background = "var(--green-50)";
+              box.style.border = "1px solid var(--green-200)";
+              box.style.color = "#065f46";
+              box.innerHTML = `<strong>ผ่าน 100% (Realtime SDK)</strong> — เขียนและอ่านกลับสำเร็จใน ${ms} ms<br>ข้อมูลพร้อมซิงก์ข้ามมือถือและคอมแบบเรียลไทม์แล้วครับ`;
+              showToast("ทดสอบ Firebase (Realtime SDK) ผ่าน 100%!", "success");
+              return;
+            }
+          } catch (err) {
+            console.warn("SDK test failed, trying REST test:", err);
+          }
+        }
+
+        // 2) Test via direct REST API (works reliably under file://)
+        try {
+          const putRes = await fetch(restEndpoint(pingPath), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ping: pingVal, mode: "rest", origin: window.location.protocol })
+          });
+          if (!putRes.ok) throw new Error("PUT HTTP " + putRes.status);
+
+          const getRes = await fetch(restEndpoint(pingPath), { method: "GET", cache: "no-store" });
+          if (!getRes.ok) throw new Error("GET HTTP " + getRes.status);
+          const got = await getRes.json();
+          const ms = Math.round(performance.now() - t0);
+
+          if (got && got.ping === pingVal) {
+            lastSyncTime = formatNowTime();
+            updateConnectionUI("rest");
+            box.style.background = "var(--green-50)";
+            box.style.border = "1px solid var(--green-200)";
+            box.style.color = "#065f46";
+            box.innerHTML = `<strong>ผ่าน 100% (REST API)</strong> — เขียนและอ่านกลับสำเร็จใน ${ms} ms<br>เชื่อมต่อฐานข้อมูลได้สมบูรณ์แม้เปิดไฟล์ตรงจากในเครื่อง (${window.location.protocol})`;
+            showToast("ทดสอบ Firebase (REST API) ผ่าน 100%!", "success");
+            return;
+          }
+          throw new Error("อ่านข้อมูลกลับไม่ตรงกัน");
+        } catch (err) {
+          updateConnectionUI("offline");
+          box.style.background = "var(--rose-50)";
+          box.style.border = "1px solid var(--rose-200)";
+          box.style.color = "#9f1239";
+          box.innerHTML = `<strong>เชื่อมต่อไม่สำเร็จ:</strong> ${escapeHtml(err.message || "Network/CORS Error")}<br>กรุณาตรวจสอบอินเทอร์เน็ต หรือเช็กว่า Rules ใน Firebase เปิด .read/.write เป็น true (ขณะนี้ระบบเก็บข้อมูลในเครื่องให้ตามปกติ)`;
+          showToast("ทดสอบ Firebase ไม่สำเร็จ", "error");
+        }
+      }
+
+      // =========================================================================
+      // 12. NAVIGATION, MASTER RENDER & EVENT BINDINGS
+      // =========================================================================
+      function switchTab(tabId) {
+        document.querySelectorAll(".tab-panel").forEach(function (el) { el.classList.remove("active"); });
+        const target = document.getElementById("tab-" + tabId);
+        if (target) target.classList.add("active");
+
+        document.querySelectorAll(".nav-btn-desktop, .nav-btn-mobile").forEach(function (btn) {
+          btn.classList.toggle("active", btn.dataset.tab === tabId);
+        });
+
+        if (tabId === "simulator") runSimulator();
+        if (tabId === "refinance") renderRefinanceTab(false);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function renderAll() {
+        recalculateHistory();
+        renderDashboard();
+        renderPaymentTab();
+        renderRefinanceTab(false);
+        renderSettingsTab();
+        runSimulator();
+      }
+
+      function bindEvents() {
+        // Navigation
+        document.querySelectorAll(".nav-btn-desktop, .nav-btn-mobile").forEach(function (btn) {
+          btn.addEventListener("click", function () { switchTab(btn.dataset.tab); });
+        });
+        document.getElementById("statusBadgeBtn").addEventListener("click", function () { switchTab("settings"); });
+
+        // Modal
+        document.getElementById("modalCancelBtn").addEventListener("click", closeConfirmModal);
+        document.getElementById("modalConfirmBtn").addEventListener("click", function () {
+          const cb = modalCallback;
+          closeConfirmModal();
+          if (cb) cb();
+        });
+
+        // Dashboard Tax Year & Prior Interest
+        document.getElementById("taxYearSelect").addEventListener("change", function (e) {
+          selectedTaxYear = e.target.value;
+          renderTaxCard(Number(getTodayLocalISO().slice(0, 4)));
+        });
+        document.getElementById("savePriorTaxBtn").addEventListener("click", function () {
+          const val = Math.max(0, Number(document.getElementById("priorTaxInterestInput").value) || 0);
+          if (!state.settings.priorTaxInterestByYear) state.settings.priorTaxInterestByYear = {};
+          state.settings.priorTaxInterestByYear[selectedTaxYear] = round2(val);
+          persistData("บันทึกดอกเบี้ยสะสมสำหรับลดหย่อนภาษีแล้ว");
+          renderDashboard();
+        });
+
+        // Simulator Controls
+        document.getElementById("simSyncLatestBtn").addEventListener("click", function () {
+          initSimulatorDefaults();
+          runSimulator();
+          showToast("ดึงยอดคงเหลือล่าสุดมาจำลองแล้ว", "info");
+        });
+
+        function syncExtraFromPct(pctRaw) {
+          const base = Number(document.getElementById("simNormalPay").value) || 0;
+          const pct = Math.max(0, Number(pctRaw) || 0);
+          document.getElementById("simExtraPct").value = Math.round(pct);
+          document.getElementById("simExtraSlider").value = Math.min(150, pct);
+          document.getElementById("simExtraBaht").value = Math.round(base * (pct / 100));
+          runSimulator();
+        }
+
+        document.querySelectorAll(".sim-pct-pill").forEach(function (btn) {
+          btn.addEventListener("click", function () { syncExtraFromPct(btn.dataset.pct); });
+        });
+        document.getElementById("simExtraSlider").addEventListener("input", function (e) { syncExtraFromPct(e.target.value); });
+        document.getElementById("simExtraPct").addEventListener("input", function (e) { syncExtraFromPct(e.target.value); });
+
+        document.getElementById("simExtraBaht").addEventListener("input", function (e) {
+          const base = Number(document.getElementById("simNormalPay").value) || 1;
+          const baht = Math.max(0, Number(e.target.value) || 0);
+          const pct = (baht / base) * 100;
+          document.getElementById("simExtraPct").value = Math.round(pct);
+          document.getElementById("simExtraSlider").value = Math.min(150, pct);
+          runSimulator();
+        });
+
+        ["simPrincipal", "simNormalPay", "simFixedRate", "simFloatRate", "simAnnualLump"].forEach(function (id) {
+          document.getElementById(id).addEventListener("input", function () {
+            if (id === "simNormalPay") {
+              const pct = Number(document.getElementById("simExtraPct").value) || 0;
+              const base = Number(document.getElementById("simNormalPay").value) || 0;
+              document.getElementById("simExtraBaht").value = Math.round(base * (pct / 100));
+            }
+            runSimulator();
+          });
+        });
+        document.getElementById("simKeepLowRateCheck").addEventListener("change", runSimulator);
+
+        document.getElementById("toggleAmortBtn").addEventListener("click", function () {
+          const wrap = document.getElementById("amortTableWrap");
+          const isHidden = wrap.classList.toggle("hidden");
+          document.getElementById("amortToggleText").textContent = isHidden ? "แสดงตาราง ▼" : "ซ่อนตาราง ▲";
+        });
+
+        // Payment Ledger Form
+        document.querySelectorAll(".pay-quick-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            document.getElementById("payAmount").value = btn.dataset.val;
+            updatePaymentPreview();
+          });
+        });
+
+        ["payDate", "payRate", "payAmount"].forEach(function (id) {
+          document.getElementById(id).addEventListener("input", updatePaymentPreview);
+        });
+
+        document.getElementById("payManualCheck").addEventListener("change", function (e) {
+          const checked = e.target.checked;
+          document.getElementById("payManualFields").classList.toggle("hidden", !checked);
+          if (checked) {
+            // Pre-fill manual fields from calculated preview for easy 0.01 adjustment
+            const curInt = parseFloat(document.getElementById("prevInterest").textContent.replace(/,/g, "")) || 0;
+            const curPrin = parseFloat(document.getElementById("prevPrincipal").textContent.replace(/,/g, "")) || 0;
+            if (!document.getElementById("payManualInterest").value) document.getElementById("payManualInterest").value = curInt.toFixed(2);
+            if (!document.getElementById("payManualPrincipal").value) document.getElementById("payManualPrincipal").value = curPrin.toFixed(2);
+          }
+          updatePaymentPreview();
+        });
+
+        document.getElementById("payManualInterest").addEventListener("input", function () {
+          const amt = Number(document.getElementById("payAmount").value) || 0;
+          const mInt = Number(document.getElementById("payManualInterest").value) || 0;
+          document.getElementById("payManualPrincipal").value = Math.max(0, round2(amt - mInt)).toFixed(2);
+          updatePaymentPreview();
+        });
+
+        document.getElementById("payManualPrincipal").addEventListener("input", updatePaymentPreview);
+        document.getElementById("savePaymentBtn").addEventListener("click", savePaymentForm);
+        document.getElementById("payCancelEditBtn").addEventListener("click", function () {
+          resetPaymentForm();
+          updatePaymentPreview();
+        });
+        document.getElementById("exportCsvBtn").addEventListener("click", exportCSV);
+
+        // Refinance Calculator
+        document.getElementById("refiAutoEstBtn").addEventListener("click", function () {
+          renderRefinanceTab(true);
+          showToast("คำนวณยอดหนี้คาดการณ์ ณ วันครบ 3 ปีแล้ว", "info");
+        });
+        ["refiProjBalance", "refiMonthlyPay", "retRate", "retFee", "refiRate", "refiAppraisal", "refiStamp", "refiFreeMortgage"].forEach(function (id) {
+          document.getElementById(id).addEventListener("input", calculateRefinanceComparison);
+          document.getElementById(id).addEventListener("change", calculateRefinanceComparison);
+        });
+
+        // Settings Form
+        document.getElementById("saveSettingsBtn").addEventListener("click", function () {
+          state.settings.accountName = document.getElementById("setAccountName").value.trim() || "สินเชื่อเพื่อที่อยู่อาศัย";
+          state.settings.originalLoanAmount = Number(document.getElementById("setOriginalLoanAmount").value) || 0;
+          state.settings.loanTermYears = Number(document.getElementById("setLoanTermYears").value) || 30;
+          state.settings.loanStartDate = document.getElementById("setLoanStartDate").value || "2025-10-17";
+          state.settings.refinanceDate = document.getElementById("setRefinanceDate").value || addMonthsUTC(state.settings.loanStartDate, 36);
+          state.settings.openingDate = document.getElementById("setOpeningDate").value || "2026-11-27";
+          state.settings.openingBalance = Number(document.getElementById("setOpeningBalance").value) || 0;
+          state.settings.normalPayment = Number(document.getElementById("setNormalPayment").value) || 21900;
+          state.settings.fixedRate = Number(document.getElementById("setFixedRate").value) || 2.99;
+          state.settings.floatRate = Number(document.getElementById("setFloatRate").value) || 5.50;
+          state.settings.dueDay = Math.max(1, Math.min(31, Number(document.getElementById("setDueDay").value) || 31));
+
+          persistData("บันทึกการตั้งค่าสัญญาเรียบร้อยแล้ว");
+          initSimulatorDefaults();
+          renderAll();
+        });
+
+        // Firebase Tools
+        document.getElementById("fbTestBtn").addEventListener("click", runFirebaseReadWriteTest);
+        document.getElementById("fbPullBtn").addEventListener("click", async function () {
+          if (connectionMode === "sdk" && loanRef) {
+            try {
+              const snap = await loanRef.once("value");
+              applyRemoteSnapshot(snap.val(), null);
+              showToast("ดึงข้อมูลล่าสุดจาก Firebase เรียบร้อย", "success");
+              return;
+            } catch (_) {}
+          }
+          await restFetchState(false);
+        });
+        document.getElementById("fbPushBtn").addEventListener("click", async function () {
+          state.updatedAt = new Date().toISOString();
+          saveLocal();
+          if (connectionMode === "sdk" && loanRef) {
+            try {
+              await loanRef.set(state);
+              lastSyncTime = formatNowTime();
+              updateConnectionUI("sdk");
+              showToast("ซิงก์ข้อมูลขึ้น Firebase เรียบร้อย", "success");
+              return;
+            } catch (_) {}
+          }
+          await restSaveState(state, false);
+        });
+
+        // Backup & Reset
+        document.getElementById("exportJsonBtn").addEventListener("click", function () {
+          downloadFile(JSON.stringify(state, null, 2), `homeloan-backup-${getTodayLocalISO()}.json`, "application/json");
+          showToast("ส่งออกไฟล์สำรอง (.json) เรียบร้อย", "success");
+        });
+
+        document.getElementById("importJsonInput").addEventListener("change", function (e) {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function (evt) {
+            try {
+              const parsed = JSON.parse(evt.target.result);
+              if (!parsed || !parsed.settings) throw new Error("Invalid JSON");
+              state = normalizeState(parsed);
+              persistData("นำเข้าไฟล์สำรองข้อมูลสำเร็จ!");
+              initSimulatorDefaults();
+              renderAll();
+            } catch (_) {
+              showToast("ไฟล์ JSON ไม่ถูกต้อง ไม่สามารถนำเข้าได้", "error");
+            }
+            e.target.value = "";
+          };
+          reader.readAsText(file);
+        });
+
+        document.getElementById("resetDefaultBtn").addEventListener("click", function () {
+          showConfirmModal(
+            "รีเซ็ตข้อมูลกลับเป็นค่าเริ่มต้น",
+            "รายการที่บันทึกทั้งหมดจะถูกล้างและกลับไปที่ยอดตั้งต้น ณ 27 พ.ย. 2569 (4,186,179.48 บาท) ยืนยันหรือไม่?",
+            function () {
+              state = createDefaultState();
+              persistData("รีเซ็ตข้อมูลกลับเป็นค่าเริ่มต้นแล้ว");
+              initSimulatorDefaults();
+              renderAll();
+            },
+            "รีเซ็ตข้อมูล"
+          );
+        });
+      }
+
+      // Public Safe API for inline onclick handlers
+      window.App = {
+        switchTab: switchTab,
+        editPayment: editPayment,
+        deletePayment: deletePayment,
+        downloadCalendarICS: downloadCalendarICS
+      };
+
+      // =========================================================================
+      // 13. INSTANT SYNCHRONOUS BOOT (NEVER STUCK AT 0.00)
+      // =========================================================================
+      document.addEventListener("DOMContentLoaded", function () {
+        // Step 1: Load local data & render ALL numbers synchronously immediately
+        loadLocal();
+        bindEvents();
+        initSimulatorDefaults();
+        renderAll();
+
+        // Step 2: Connect Firebase Dual-Mode in background (SDK -> 4s timeout -> REST API)
+        initFirebaseDualMode();
+      });
+    })();
+  </script>
+</body>
+</html>
